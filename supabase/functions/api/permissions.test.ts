@@ -89,6 +89,34 @@ Deno.test("permissionForRequest returns null for unknown subpaths", () => {
   );
 });
 
+Deno.test("permissionForRequest returns null for malformed business paths", () => {
+  assertEquals(
+    permissionForRequest("POST", ["api", "v1", "products", "foo"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("DELETE", [
+      "api",
+      "v1",
+      "product-categories",
+      "1",
+      "anything",
+    ]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("DELETE", [
+      "api",
+      "v1",
+      "inventory",
+      "transactions",
+      "1",
+      "anything",
+    ]),
+    null,
+  );
+});
+
 Deno.test("normalizePermissions strips users permissions from staff", () => {
   assertEquals(
     normalizePermissions("staff", {

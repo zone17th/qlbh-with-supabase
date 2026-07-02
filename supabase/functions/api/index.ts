@@ -65,7 +65,7 @@ function enforcePermission(
   segments: string[],
 ): void {
   const permission = permissionForRequest(method, segments);
-  if (!permission) return;
+  if (!permission) throw new HttpError(404, "Not Found");
   if (!hasPermission(auth, permission.module, permission.action)) {
     throw new HttpError(403, "Insufficient permission");
   }
