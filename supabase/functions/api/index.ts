@@ -9,6 +9,7 @@ import {
   parseJsonBody,
   parsePositiveId,
 } from "./http.ts";
+import { authenticateRequest, requireRole } from "./auth.ts";
 import type { RouteContext } from "./types.ts";
 import {
   createCategory,
@@ -52,6 +53,16 @@ import {
   listSaleRecords,
   updateSaleRecord,
 } from "./services/sales.ts";
+
+function isBusinessApi(segments: string[]): boolean {
+  return segments[0] === "api" && segments[1] === "v1";
+}
+
+function requiredRoles(resource: string | undefined): Array<"admin" | "staff"> {
+  if (!resource) return ["admin", "staff"];
+  if (resource === "user-profiles") return ["admin"];
+  return ["admin", "staff"];
+}
 
 async function route(ctx: RouteContext): Promise<Response> {
   if (ctx.path === "/health" && ctx.method === "GET") {
@@ -168,13 +179,20 @@ Deno.serve(async (request) => {
   try {
     const url = new URL(request.url);
     const path = normalizePath(url.pathname);
+    const segments = path.split("/").filter(Boolean);
+    const resource = segments[2];
+    const auth = isBusinessApi(segments)
+      ? await authenticateRequest(request)
+      : null;
+    if (auth) requireRole(auth, requiredRoles(resource));
+
     const ctx: RouteContext = {
       method: request.method.toUpperCase(),
       path,
-      segments: path.split("/").filter(Boolean),
+      segments,
       query: url.searchParams,
       request,
-      auth: null,
+      auth,
     };
     return await route(ctx);
   } catch (error) {
