@@ -174,6 +174,7 @@ Deno.serve(async (request) => {
       segments: path.split("/").filter(Boolean),
       query: url.searchParams,
       request,
+      auth: null,
     };
     return await route(ctx);
   } catch (error) {
