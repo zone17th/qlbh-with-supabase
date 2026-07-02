@@ -117,85 +117,152 @@ export function permissionForRequest(
   const resource = segments[2];
   const id = segments[3];
   const action = segments[4];
+  const isCollection = segments.length === 3;
+  const isItem = Boolean(id) && segments.length === 4;
+  const isItemAction = Boolean(id) && segments.length === 5;
 
-  if (resource === "product-categories" || resource === "products") {
-    if (normalizedMethod === "GET") return { module: "catalog", action: "read" };
-    if (normalizedMethod === "POST") return { module: "catalog", action: "create" };
-    if (id && normalizedMethod === "PUT") {
+  if (resource === "product-categories") {
+    if (isCollection && normalizedMethod === "GET") {
+      return { module: "catalog", action: "read" };
+    }
+    if (isCollection && normalizedMethod === "POST") {
+      return { module: "catalog", action: "create" };
+    }
+    if (isItem && normalizedMethod === "PUT") {
       return { module: "catalog", action: "update" };
     }
-    if (id && normalizedMethod === "DELETE") {
+    if (isItem && normalizedMethod === "DELETE") {
+      return { module: "catalog", action: "delete" };
+    }
+  }
+
+  if (resource === "products") {
+    if (isCollection && normalizedMethod === "GET") {
+      return { module: "catalog", action: "read" };
+    }
+    if (isCollection && normalizedMethod === "POST") {
+      return { module: "catalog", action: "create" };
+    }
+    if (isItem && normalizedMethod === "GET") {
+      return { module: "catalog", action: "read" };
+    }
+    if (isItem && normalizedMethod === "PUT") {
+      return { module: "catalog", action: "update" };
+    }
+    if (isItem && normalizedMethod === "DELETE") {
       return { module: "catalog", action: "delete" };
     }
   }
 
   if (resource === "inventory") {
     const inventoryAction = segments[3];
-    if (normalizedMethod === "GET") return { module: "inventory", action: "read" };
-    if (inventoryAction === "imports" && normalizedMethod === "POST") {
+    if (
+      (inventoryAction === "transactions" || inventoryAction === "summary" ||
+        inventoryAction === "import-options") &&
+      segments.length === 4 && normalizedMethod === "GET"
+    ) {
+      return { module: "inventory", action: "read" };
+    }
+    if (
+      inventoryAction === "imports" && segments.length === 4 &&
+      normalizedMethod === "POST"
+    ) {
       return { module: "inventory", action: "import" };
     }
-    if (inventoryAction === "exports" && normalizedMethod === "POST") {
+    if (
+      inventoryAction === "exports" && segments.length === 4 &&
+      normalizedMethod === "POST"
+    ) {
       return { module: "inventory", action: "export" };
     }
     if (
       inventoryAction === "transactions" && segments[4] &&
-      normalizedMethod === "DELETE"
+      segments.length === 5 && normalizedMethod === "DELETE"
     ) {
       return { module: "inventory", action: "delete" };
     }
   }
 
   if (resource === "orders") {
-    if (normalizedMethod === "GET") return { module: "orders", action: "read" };
-    if (normalizedMethod === "POST") return { module: "orders", action: "create" };
-    if (id && !action && normalizedMethod === "PUT") {
+    if (isCollection && normalizedMethod === "GET") {
+      return { module: "orders", action: "read" };
+    }
+    if (isCollection && normalizedMethod === "POST") {
+      return { module: "orders", action: "create" };
+    }
+    if (isItem && normalizedMethod === "GET") {
+      return { module: "orders", action: "read" };
+    }
+    if (isItem && normalizedMethod === "PUT") {
       return { module: "orders", action: "update" };
     }
-    if (id && !action && normalizedMethod === "DELETE") {
+    if (isItem && normalizedMethod === "DELETE") {
       return { module: "orders", action: "delete" };
     }
-    if (id && action === "status" && normalizedMethod === "PATCH") {
+    if (isItemAction && action === "status" && normalizedMethod === "PATCH") {
       return { module: "orders", action: "update_status" };
     }
-    if (id && action === "restore-stock" && normalizedMethod === "POST") {
+    if (
+      isItemAction && action === "restore-stock" && normalizedMethod === "POST"
+    ) {
       return { module: "orders", action: "restore_stock" };
     }
   }
 
   if (resource === "shipping-providers") {
-    if (normalizedMethod === "GET") return { module: "shipping", action: "read" };
-    if (normalizedMethod === "POST") return { module: "shipping", action: "create" };
-    if (id && normalizedMethod === "PUT") {
+    if (isCollection && normalizedMethod === "GET") {
+      return { module: "shipping", action: "read" };
+    }
+    if (isCollection && normalizedMethod === "POST") {
+      return { module: "shipping", action: "create" };
+    }
+    if (isItem && normalizedMethod === "GET") {
+      return { module: "shipping", action: "read" };
+    }
+    if (isItem && normalizedMethod === "PUT") {
       return { module: "shipping", action: "update" };
     }
-    if (id && normalizedMethod === "DELETE") {
+    if (isItem && normalizedMethod === "DELETE") {
       return { module: "shipping", action: "delete" };
     }
   }
 
-  if (resource === "statistics" && normalizedMethod === "GET") {
+  if (
+    resource === "statistics" && segments[3] === "business-summary" &&
+    segments.length === 4 && normalizedMethod === "GET"
+  ) {
     return { module: "statistics", action: "read" };
   }
 
   if (resource === "sales") {
-    if (normalizedMethod === "GET") return { module: "sales", action: "read" };
-    if (normalizedMethod === "POST") return { module: "sales", action: "create" };
-    if (id && normalizedMethod === "PUT") {
+    if (isCollection && normalizedMethod === "GET") {
+      return { module: "sales", action: "read" };
+    }
+    if (isCollection && normalizedMethod === "POST") {
+      return { module: "sales", action: "create" };
+    }
+    if (isItem && normalizedMethod === "PUT") {
       return { module: "sales", action: "update" };
     }
-    if (id && normalizedMethod === "DELETE") {
+    if (isItem && normalizedMethod === "DELETE") {
       return { module: "sales", action: "delete" };
     }
   }
 
   if (resource === "users") {
-    if (normalizedMethod === "GET") return { module: "users", action: "read" };
-    if (normalizedMethod === "POST") return { module: "users", action: "create" };
-    if (id && normalizedMethod === "PUT") {
+    if (isCollection && normalizedMethod === "GET") {
+      return { module: "users", action: "read" };
+    }
+    if (isCollection && normalizedMethod === "POST") {
+      return { module: "users", action: "create" };
+    }
+    if (isItem && normalizedMethod === "PUT") {
       return { module: "users", action: "update" };
     }
-    if (id && action === "reset-password" && normalizedMethod === "POST") {
+    if (
+      isItemAction && action === "reset-password" &&
+      normalizedMethod === "POST"
+    ) {
       return { module: "users", action: "reset_password" };
     }
   }

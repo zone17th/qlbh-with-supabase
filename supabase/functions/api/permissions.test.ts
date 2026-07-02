@@ -63,6 +63,32 @@ Deno.test("permissionForRequest maps order status endpoint", () => {
   );
 });
 
+Deno.test("permissionForRequest maps order restore-stock endpoint", () => {
+  assertEquals(
+    permissionForRequest("POST", ["api", "v1", "orders", "1", "restore-stock"]),
+    { module: "orders", action: "restore_stock" },
+  );
+});
+
+Deno.test("permissionForRequest returns null for unknown subpaths", () => {
+  assertEquals(
+    permissionForRequest("GET", ["api", "v1", "orders", "1", "nope"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("POST", ["api", "v1", "orders", "1", "nope"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("GET", ["api", "v1", "statistics", "unknown"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("POST", ["api", "v1", "users", "1", "nope"]),
+    null,
+  );
+});
+
 Deno.test("normalizePermissions strips users permissions from staff", () => {
   assertEquals(
     normalizePermissions("staff", {
@@ -76,4 +102,37 @@ Deno.test("normalizePermissions strips users permissions from staff", () => {
 
 Deno.test("default staff permissions are stable", () => {
   assertEquals(DEFAULT_STAFF_PERMISSIONS.statistics, undefined);
+});
+
+Deno.test("authenticateRequestWithDeps strips staff users permissions", async () => {
+  Deno.env.set("SUPABASE_URL", "http://127.0.0.1:54321");
+  Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
+
+  const { authenticateRequestWithDeps } = await import("./auth.ts");
+  const auth = await authenticateRequestWithDeps(
+    new Request("http://localhost/api/v1/products", {
+      headers: { authorization: "Bearer valid-token" },
+    }),
+    {
+      getUser() {
+        return Promise.resolve({
+          user: { id: "user-1", email: "staff@example.com" },
+          error: null,
+        });
+      },
+      getProfile() {
+        return Promise.resolve({
+          id: "user-1",
+          email: "profile@example.com",
+          role: "staff",
+          permissions: {
+            users: ["read"],
+            orders: ["read", "read", "delete"],
+          },
+        });
+      },
+    },
+  );
+
+  assertEquals(auth.permissions, { orders: ["read", "delete"] });
 });

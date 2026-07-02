@@ -1,7 +1,7 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import { db, maybeOne } from "./db.ts";
 import { HttpError } from "./http.ts";
-import type { PermissionSet } from "./permissions.ts";
+import { normalizePermissions, type PermissionSet } from "./permissions.ts";
 
 export type AppRole = "admin" | "manager" | "staff";
 
@@ -91,7 +91,7 @@ function authContext(user: AuthUser, profile: UserProfileRow): AuthContext {
     userId: profile.id,
     email: profile.email || user.email || null,
     role: profile.role,
-    permissions: profile.permissions ?? {},
+    permissions: normalizePermissions(profile.role, profile.permissions ?? {}),
   };
 }
 
