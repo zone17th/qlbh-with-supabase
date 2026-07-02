@@ -9,7 +9,8 @@ import {
   parseJsonBody,
   parsePositiveId,
 } from "./http.ts";
-import { authenticateRequest, requireRole } from "./auth.ts";
+import { authenticateRequest, type AuthContext } from "./auth.ts";
+import { hasPermission, permissionForRequest } from "./permissions.ts";
 import type { RouteContext } from "./types.ts";
 import {
   createCategory,
@@ -58,10 +59,16 @@ function isBusinessApi(segments: string[]): boolean {
   return segments[0] === "api" && segments[1] === "v1";
 }
 
-function requiredRoles(resource: string | undefined): Array<"admin" | "staff"> {
-  if (!resource) return ["admin", "staff"];
-  if (resource === "user-profiles") return ["admin"];
-  return ["admin", "staff"];
+function enforcePermission(
+  auth: AuthContext,
+  method: string,
+  segments: string[],
+): void {
+  const permission = permissionForRequest(method, segments);
+  if (!permission) return;
+  if (!hasPermission(auth, permission.module, permission.action)) {
+    throw new HttpError(403, "Insufficient permission");
+  }
 }
 
 async function route(ctx: RouteContext): Promise<Response> {
@@ -180,14 +187,14 @@ Deno.serve(async (request) => {
     const url = new URL(request.url);
     const path = normalizePath(url.pathname);
     const segments = path.split("/").filter(Boolean);
-    const resource = segments[2];
+    const method = request.method.toUpperCase();
     const auth = isBusinessApi(segments)
       ? await authenticateRequest(request)
       : null;
-    if (auth) requireRole(auth, requiredRoles(resource));
+    if (auth) enforcePermission(auth, method, segments);
 
     const ctx: RouteContext = {
-      method: request.method.toUpperCase(),
+      method,
       path,
       segments,
       query: url.searchParams,
