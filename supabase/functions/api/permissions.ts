@@ -117,9 +117,10 @@ export function permissionForRequest(
   const resource = segments[2];
   const id = segments[3];
   const action = segments[4];
+  const hasValidId = isPositiveIntegerSegment(id);
   const isCollection = segments.length === 3;
-  const isItem = Boolean(id) && segments.length === 4;
-  const isItemAction = Boolean(id) && segments.length === 5;
+  const isItem = hasValidId && segments.length === 4;
+  const isItemAction = hasValidId && segments.length === 5;
 
   if (resource === "product-categories") {
     if (isCollection && normalizedMethod === "GET") {
@@ -176,7 +177,8 @@ export function permissionForRequest(
       return { module: "inventory", action: "export" };
     }
     if (
-      inventoryAction === "transactions" && segments[4] &&
+      inventoryAction === "transactions" &&
+      isPositiveIntegerSegment(segments[4]) &&
       segments.length === 5 && normalizedMethod === "DELETE"
     ) {
       return { module: "inventory", action: "delete" };
@@ -249,23 +251,9 @@ export function permissionForRequest(
     }
   }
 
-  if (resource === "users") {
-    if (isCollection && normalizedMethod === "GET") {
-      return { module: "users", action: "read" };
-    }
-    if (isCollection && normalizedMethod === "POST") {
-      return { module: "users", action: "create" };
-    }
-    if (isItem && normalizedMethod === "PUT") {
-      return { module: "users", action: "update" };
-    }
-    if (
-      isItemAction && action === "reset-password" &&
-      normalizedMethod === "POST"
-    ) {
-      return { module: "users", action: "reset_password" };
-    }
-  }
-
   return null;
+}
+
+function isPositiveIntegerSegment(value: string | undefined): boolean {
+  return typeof value === "string" && /^[1-9]\d*$/.test(value);
 }

@@ -91,7 +91,23 @@ Deno.test("permissionForRequest returns null for unknown subpaths", () => {
 
 Deno.test("permissionForRequest returns null for malformed business paths", () => {
   assertEquals(
+    permissionForRequest("GET", ["api", "v1", "products", "foo"]),
+    null,
+  );
+  assertEquals(
     permissionForRequest("POST", ["api", "v1", "products", "foo"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("PUT", ["api", "v1", "product-categories", "foo"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("GET", ["api", "v1", "orders", "foo"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("GET", ["api", "v1", "shipping-providers", "foo"]),
     null,
   );
   assertEquals(
@@ -113,6 +129,10 @@ Deno.test("permissionForRequest returns null for malformed business paths", () =
       "1",
       "anything",
     ]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("GET", ["api", "v1", "users"]),
     null,
   );
 });
