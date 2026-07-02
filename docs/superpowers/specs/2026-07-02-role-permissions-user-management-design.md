@@ -168,6 +168,8 @@ New internal users default to:
 
 Every authenticated user can access `/profile`.
 
+The profile entry point is the user button/avatar in the top-right header. Clicking that user button opens the self-profile screen or a small account menu with "Hồ sơ" as the primary action. The app should not require a sidebar item for self profile.
+
 Fields shown:
 
 - Email
@@ -440,6 +442,61 @@ Buttons are hidden/disabled by action:
 - Update order status: `orders.update_status`.
 - Restore stock: `orders.restore_stock`.
 - Create/update/delete shipping provider: matching `shipping.*`.
+
+## Navigation And Language
+
+The current left sidebar navigation should be removed. Primary navigation moves into the fixed top header.
+
+Header layout:
+
+- Left: logo and product name.
+- Center or left-after-brand: horizontal module navigation.
+- Right: notifications icon, user button/avatar, and logout action.
+
+Navigation labels:
+
+| Route | Label |
+|---|---|
+| `/dashboard` | `Tổng quan` |
+| `/sales` | `Sản phẩm` |
+| `/inventory` | `Kho` |
+| `/orders` | `Đơn hàng` |
+| `/shipping-providers` | `Đơn vị giao hàng` |
+| `/users` | `Người dùng` |
+
+Responsive behavior:
+
+- Desktop uses a horizontal header menu.
+- Mobile can collapse the module navigation into a menu button in the header.
+- There is no left sidebar on desktop or mobile.
+- Existing bottom mobile navigation may be removed or replaced by the header menu for consistency.
+
+The top-right user button:
+
+- Shows initials or user avatar.
+- Opens `/profile` directly, or opens an account menu with `Hồ sơ` and `Đăng xuất`.
+- Must remain visible for every authenticated role.
+
+Language rules:
+
+- All visible app labels must be Vietnamese with accents.
+- Existing English labels such as `Dashboard`, `Top sản phẩm`, and mixed labels must be replaced.
+- Existing Vietnamese without accents must be corrected.
+- Technical identifiers in code, API paths, and permission keys stay English.
+
+Required label replacements include:
+
+| Current | New |
+|---|---|
+| `Dashboard` | `Tổng quan` |
+| `Top sản phẩm` | `Sản phẩm bán chạy` |
+| `Đơn vi giao hàng` | `Đơn vị giao hàng` |
+| `Quan ly ban hang` | `Quản lý bán hàng` |
+| `User Management` | `Quản lý người dùng` |
+| `Self Profile` | `Hồ sơ cá nhân` |
+| `Logout` | `Đăng xuất` |
+| `Login` | `Đăng nhập` |
+| `Register` | not shown; public registration is removed |
 
 ## Signup And Email Confirmation Policy
 
