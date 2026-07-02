@@ -22,7 +22,7 @@
 | Statistics count revenue/profit only from `SHIPPED` or `COMPLETED` | `services/statistics.ts` |
 | Statistics cost is import capital by transaction date, excluding `ORDER_CANCEL` | `services/statistics.ts` |
 | Legacy sale estimated revenue = sale - import - shipping | `services/sales.ts` |
-| No real authorization, all endpoints effectively public | `supabase/config.toml`, `supabase/policies/permit_all.sql`, docs |
+| Business API authorization requires Supabase Auth token and `admin`/`staff` role | `supabase/functions/api/auth.ts`, `supabase/functions/api/index.ts`, `supabase/migrations/202607020001_auth_rls.sql` |
 
 ## Notes
 

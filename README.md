@@ -9,7 +9,7 @@ Mục tiêu chính là giữ nguyên hành vi nghiệp vụ đã đặc tả: AP
 - Frontend: React, Vite, TypeScript strict mode, CSS responsive.
 - Backend: Supabase Edge Functions chạy Deno.
 - Database: Supabase PostgreSQL, SQL migrations, enum, FK, index.
-- Authorization: giữ đúng source gốc `permitAll`; không tự thêm user/role/branch scope.
+- Authorization: Supabase Auth with `admin` and `staff` roles. New signups default to `admin` in the first secured phase.
 
 ## Cấu Trúc
 
@@ -55,10 +55,14 @@ npm install
 npm run dev
 ```
 
-Frontend dùng `VITE_API_BASE_URL`, ví dụ local:
+`--no-verify-jwt` is intentional for this multi-route function: `/health` and CORS preflight stay public, while `/api/v1/*` validates JWT inside the function.
+
+Frontend dùng `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, ví dụ local:
 
 ```text
 VITE_API_BASE_URL=http://127.0.0.1:54321/functions/v1/api/api/v1
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=<local-anon-key>
 ```
 
 ## Tài Liệu

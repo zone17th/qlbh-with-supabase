@@ -20,6 +20,10 @@ Tất cả API nghiệp vụ cũ dùng `ApiResponse`; rebuild giữ wrapper này
 | `GET /api/v1/statistics/business-summary` | Business summary, daily stats, category revenue | `services/statistics.ts` |
 | `GET/POST/PUT/DELETE /api/v1/sales` | Legacy sale record CRUD and estimated revenue | `services/sales.ts` |
 
+## Authorization
+
+`/health` stays unauthenticated. Business APIs under `/api/v1/*` require a Supabase access token; the Edge Function validates JWT and role before calling service handlers.
+
 ## Response Format
 
 Success:

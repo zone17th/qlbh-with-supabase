@@ -2,7 +2,7 @@
 
 Các mục dưới đây được ghi là `Chưa xác định từ source` hoặc là gap trong `SOURCE_SYSTEM_SPEC.md`. Rebuild không tự thêm nghiệp vụ mới cho các mục này.
 
-1. Real authentication/authorization: source chỉ mock admin và `permitAll`. Chưa có user/role/permission thật.
+1. Fine-grained staff permissions: phase one adds real auth and `admin`/`staff`, but staff has the same business permissions as admin except user/profile management.
 2. Company/branch/data scope: không có field hoặc policy nghiệp vụ trong source.
 3. Customer entity độc lập: khách hàng chỉ là field trong `sales_orders`.
 4. Báo giá: không thấy entity/API/module.

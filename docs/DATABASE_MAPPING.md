@@ -20,9 +20,16 @@
 - `OrderStatus`: `CREATED`, `PACKAGED`, `SHIPPING`, `SHIPPED`, `PAYMENT_PENDING`, `COMPLETED`, `CANCELLED` -> `order_status`.
 - `InventoryTransactionType`: `IMPORT`, `EXPORT` -> `inventory_transaction_type`.
 - `InventoryTransactionSource`: `MANUAL`, `ORDER`, `ORDER_CANCEL` -> `inventory_transaction_source`.
+- `AppRole`: `admin`, `staff` -> PostgreSQL enum `app_role`.
+
+## Auth And RLS
+
+- `user_profiles` maps Supabase Auth users to app roles.
+- New signups default to `admin` in the first secured phase.
+- Business tables have authenticated-only RLS policies; the Edge Function also validates JWT before service-role business queries.
 
 ## Files
 
 - Schema: `supabase/migrations/202604280001_initial_schema.sql`.
+- Auth/RLS: `supabase/migrations/202607020001_auth_rls.sql`.
 - Seed: `supabase/seed.sql`.
-- Optional permit-all RLS: `supabase/policies/permit_all.sql`.
