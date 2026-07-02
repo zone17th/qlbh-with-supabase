@@ -8,8 +8,7 @@ Deno.env.set("SUPABASE_URL", "http://127.0.0.1:54321");
 Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
-const { authenticateRequestWithDeps, getBearerToken, requireRole } =
-  await import("./auth.ts");
+const { authenticateRequestWithDeps, getBearerToken } = await import("./auth.ts");
 const { HttpError } = await import("./http.ts");
 
 Deno.test("getBearerToken rejects missing authorization", () => {
@@ -36,24 +35,6 @@ Deno.test("getBearerToken returns token for Bearer header", () => {
   assertEquals(token, "abc.def");
 });
 
-Deno.test("requireRole allows matching role", () => {
-  requireRole({ userId: "u1", email: "a@example.com", role: "admin" }, [
-    "admin",
-  ]);
-});
-
-Deno.test("requireRole rejects insufficient role", () => {
-  const error = assertThrows(
-    () =>
-      requireRole({ userId: "u1", email: "a@example.com", role: "staff" }, [
-        "admin",
-      ]),
-    HttpError,
-    "Insufficient permission",
-  );
-  assertEquals(error.status, 403);
-});
-
 Deno.test("authenticateRequestWithDeps accepts valid user and profile", async () => {
   const auth = await authenticateRequestWithDeps(
     new Request("http://localhost/api/v1/products", {
@@ -73,6 +54,7 @@ Deno.test("authenticateRequestWithDeps accepts valid user and profile", async ()
           id: "user-1",
           email: "profile@example.com",
           role: "admin",
+          permissions: null,
         });
       },
     },
@@ -82,6 +64,7 @@ Deno.test("authenticateRequestWithDeps accepts valid user and profile", async ()
     userId: "user-1",
     email: "profile@example.com",
     role: "admin",
+    permissions: {},
   });
 });
 

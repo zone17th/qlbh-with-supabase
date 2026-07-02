@@ -94,12 +94,3 @@ function authContext(user: AuthUser, profile: UserProfileRow): AuthContext {
     permissions: normalizePermissions(profile.role, profile.permissions ?? {}),
   };
 }
-
-export function requireRole(
-  auth: AuthContext,
-  roles: readonly AppRole[],
-): void {
-  if (!roles.includes(auth.role)) {
-    throw new HttpError(403, "Insufficient permission");
-  }
-}
