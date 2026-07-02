@@ -69,6 +69,18 @@ grant usage on type app_role to authenticated;
 grant select on user_profiles to authenticated;
 grant update (role) on user_profiles to authenticated;
 
+drop policy if exists product_categories_permit_all on product_categories;
+drop policy if exists products_permit_all on products;
+drop policy if exists product_variants_permit_all on product_variants;
+drop policy if exists inventory_transactions_permit_all on inventory_transactions;
+drop policy if exists sales_orders_permit_all on sales_orders;
+drop policy if exists sales_order_items_permit_all on sales_order_items;
+drop policy if exists sales_order_extra_costs_permit_all on sales_order_extra_costs;
+drop policy if exists sales_order_shipping_history_permit_all on sales_order_shipping_history;
+drop policy if exists shipping_providers_permit_all on shipping_providers;
+drop policy if exists shipping_provider_shippers_permit_all on shipping_provider_shippers;
+drop policy if exists sale_records_permit_all on sale_records;
+
 create policy product_categories_authenticated_all on product_categories for all to authenticated using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 create policy products_authenticated_all on products for all to authenticated using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
 create policy product_variants_authenticated_all on product_variants for all to authenticated using (auth.role() = 'authenticated') with check (auth.role() = 'authenticated');
