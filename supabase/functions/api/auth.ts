@@ -1,19 +1,22 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import { db, maybeOne } from "./db.ts";
 import { HttpError } from "./http.ts";
+import type { PermissionSet } from "./permissions.ts";
 
-export type AppRole = "admin" | "staff";
+export type AppRole = "admin" | "manager" | "staff";
 
 export type AuthContext = {
   userId: string;
   email: string | null;
   role: AppRole;
+  permissions: PermissionSet;
 };
 
 type UserProfileRow = {
   id: string;
   email: string;
   role: AppRole;
+  permissions: PermissionSet | null;
 };
 
 type AuthUser = Pick<User, "id" | "email">;
@@ -78,7 +81,7 @@ export async function authenticateRequestWithDeps(
 
 async function getProfile(userId: string): Promise<UserProfileRow | null> {
   return await maybeOne<UserProfileRow>(
-    db.from("user_profiles").select("id,email,role").eq("id", userId)
+    db.from("user_profiles").select("id,email,role,permissions").eq("id", userId)
       .maybeSingle(),
   );
 }
@@ -88,6 +91,7 @@ function authContext(user: AuthUser, profile: UserProfileRow): AuthContext {
     userId: profile.id,
     email: profile.email || user.email || null,
     role: profile.role,
+    permissions: profile.permissions ?? {},
   };
 }
 
