@@ -188,9 +188,10 @@ Deno.serve(async (request) => {
     const path = normalizePath(url.pathname);
     const segments = path.split("/").filter(Boolean);
     const method = request.method.toUpperCase();
-    const auth = isBusinessApi(segments)
-      ? await authenticateRequest(request)
-      : null;
+    const isHealth = path === "/health" && method === "GET";
+    if (!isHealth && !isBusinessApi(segments)) return fail("Not Found", 404);
+
+    const auth = isHealth ? null : await authenticateRequest(request);
     if (auth) enforcePermission(auth, method, segments);
 
     const ctx: RouteContext = {
