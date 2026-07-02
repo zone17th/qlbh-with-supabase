@@ -1,18 +1,31 @@
 import type { ApiResponse, PagedData } from "../types/models";
 import { toQuery } from "../utils/format";
+import { supabase } from "../shared/auth/supabase";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  const headers: Record<string, string> = {};
+  if (data.session?.access_token) {
+    headers.Authorization = `Bearer ${data.session.access_token}`;
+  }
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      ...headers,
       ...(options.headers ?? {}),
     },
   });
   const payload = await response.json().catch(() => null) as ApiResponse<T> | null;
   if (!response.ok || !payload?.success) {
+    if (response.status === 401) {
+      await supabase.auth.signOut();
+    }
     throw new Error(payload?.message ?? `HTTP ${response.status}`);
   }
   return payload.data;
