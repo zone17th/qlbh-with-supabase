@@ -16,6 +16,13 @@ type UserProfileRow = {
   role: AppRole;
 };
 
+type AuthUser = Pick<User, "id" | "email">;
+
+export type AuthDependencies = {
+  getUser(token: string): Promise<{ user: AuthUser | null; error: unknown }>;
+  getProfile(userId: string): Promise<UserProfileRow | null>;
+};
+
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 
@@ -39,16 +46,26 @@ export function getBearerToken(headers: Headers): string {
 export async function authenticateRequest(
   request: Request,
 ): Promise<AuthContext> {
+  return authenticateRequestWithDeps(request, {
+    async getUser(token) {
+      const { data, error } = await authClient.auth.getUser(token);
+      return { user: data.user, error };
+    },
+    getProfile,
+  });
+}
+
+export async function authenticateRequestWithDeps(
+  request: Request,
+  deps: AuthDependencies,
+): Promise<AuthContext> {
   const token = getBearerToken(request.headers);
-  const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user) {
+  const { user, error } = await deps.getUser(token);
+  if (error || !user) {
     throw new HttpError(401, "Invalid or expired authorization token");
   }
 
-  const profile = await maybeOne<UserProfileRow>(
-    db.from("user_profiles").select("id,email,role").eq("id", data.user.id)
-      .maybeSingle(),
-  );
+  const profile = await deps.getProfile(user.id);
   if (!profile) {
     throw new HttpError(
       403,
@@ -56,10 +73,17 @@ export async function authenticateRequest(
     );
   }
 
-  return authContext(data.user, profile);
+  return authContext(user, profile);
 }
 
-function authContext(user: User, profile: UserProfileRow): AuthContext {
+async function getProfile(userId: string): Promise<UserProfileRow | null> {
+  return await maybeOne<UserProfileRow>(
+    db.from("user_profiles").select("id,email,role").eq("id", userId)
+      .maybeSingle(),
+  );
+}
+
+function authContext(user: AuthUser, profile: UserProfileRow): AuthContext {
   return {
     userId: profile.id,
     email: profile.email || user.email || null,
