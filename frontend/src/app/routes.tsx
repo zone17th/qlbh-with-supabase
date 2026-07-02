@@ -1,25 +1,86 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import type { ReactNode } from "react";
 import { AppLayout } from "../layouts/AppLayout";
 import { CatalogPage } from "../pages/CatalogPage";
 import { InventoryPage } from "../pages/InventoryPage";
 import { OrdersPage } from "../pages/OrdersPage";
 import { ShippingProvidersPage } from "../pages/ShippingProvidersPage";
 import { DashboardPage } from "../pages/DashboardPage";
+import { LoginPage } from "../pages/LoginPage";
+import { RegisterPage } from "../pages/RegisterPage";
+import { RequireAuth } from "../shared/auth/RequireAuth";
 
-export function AppRoutes() {
+function ProtectedPage({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   return (
-    <AppLayout activePath={location.pathname}>
-      <Routes>
-        <Route element={<Navigate replace to="/dashboard" />} path="/" />
-        <Route element={<DashboardPage />} path="/dashboard" />
-        <Route element={<CatalogPage />} path="/sales" />
-        <Route element={<InventoryPage />} path="/inventory" />
-        <Route element={<OrdersPage />} path="/orders" />
-        <Route element={<ShippingProvidersPage />} path="/shipping-providers" />
-        <Route element={<Navigate replace to="/dashboard" />} path="*" />
-      </Routes>
-    </AppLayout>
+    <RequireAuth>
+      <AppLayout activePath={location.pathname}>{children}</AppLayout>
+    </RequireAuth>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<LoginPage />} path="/login" />
+      <Route element={<RegisterPage />} path="/register" />
+      <Route
+        element={
+          <ProtectedPage>
+            <Navigate replace to="/dashboard" />
+          </ProtectedPage>
+        }
+        path="/"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <DashboardPage />
+          </ProtectedPage>
+        }
+        path="/dashboard"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <CatalogPage />
+          </ProtectedPage>
+        }
+        path="/sales"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <InventoryPage />
+          </ProtectedPage>
+        }
+        path="/inventory"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <OrdersPage />
+          </ProtectedPage>
+        }
+        path="/orders"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <ShippingProvidersPage />
+          </ProtectedPage>
+        }
+        path="/shipping-providers"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <Navigate replace to="/dashboard" />
+          </ProtectedPage>
+        }
+        path="*"
+      />
+    </Routes>
   );
 }

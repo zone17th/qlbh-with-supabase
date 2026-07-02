@@ -1,8 +1,10 @@
-import { Bell } from "lucide-react";
+import { Bell, LogOut } from "lucide-react";
 import { type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { routes } from "../routes/routes";
 import { LogoIcon } from "../components/LogoIcon";
+import { queryClient } from "../shared/api/query";
+import { useAuth } from "../shared/auth/useAuth";
 
 interface Props {
   activePath: string;
@@ -12,7 +14,24 @@ interface Props {
 export function AppLayout({ activePath, children }: Props) {
   // We don't need activePath if we useLocation, but we'll use activePath to be safe
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout, user } = useAuth();
   const currentPath = activePath || location.pathname;
+  const email = user?.email ?? "";
+  const initials = email
+    .split("@")[0]
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "US";
+
+  async function handleLogout() {
+    await logout();
+    queryClient.clear();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col font-sans text-ink">
@@ -30,9 +49,20 @@ export function AppLayout({ activePath, children }: Props) {
             <Bell size={20} />
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
           </button>
-          <div className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white font-medium text-sm cursor-pointer shadow-md">
-            LMC
+          <div
+            className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white font-medium text-sm shadow-md"
+            title={email}
+          >
+            {initials}
           </div>
+          <button
+            aria-label="Dang xuat"
+            className="p-2 text-muted hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+            onClick={() => void handleLogout()}
+            type="button"
+          >
+            <LogOut size={20} />
+          </button>
         </div>
       </header>
 
@@ -59,7 +89,12 @@ export function AppLayout({ activePath, children }: Props) {
             })}
           </nav>
           <div className="p-4 border-t border-divider">
-            <button className="w-full py-2.5 text-sm font-medium text-muted bg-canvas hover:bg-red-50 hover:text-red-600 rounded-xl transition-colors">
+            <button
+              className="w-full py-2.5 text-sm font-medium text-muted bg-canvas hover:bg-red-50 hover:text-red-600 rounded-xl transition-colors inline-flex items-center justify-center gap-2"
+              onClick={() => void handleLogout()}
+              type="button"
+            >
+              <LogOut size={16} />
               Đăng xuất
             </button>
           </div>
