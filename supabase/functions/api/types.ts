@@ -1,3 +1,5 @@
+import type { AuthContext } from "./auth.ts";
+
 export type JsonValue =
   | string
   | number
@@ -54,4 +56,5 @@ export interface RouteContext {
   segments: string[];
   query: URLSearchParams;
   request: Request;
+  auth: AuthContext | null;
 }
