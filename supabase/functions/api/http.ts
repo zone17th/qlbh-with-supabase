@@ -115,9 +115,20 @@ export function trimOrNull(value: unknown): string | null {
 }
 
 export function normalizePath(pathname: string): string {
-  const apiIndex = pathname.indexOf("/api/v1");
-  if (apiIndex >= 0) return pathname.slice(apiIndex);
-  if (pathname.endsWith("/health")) return "/health";
+  const functionPrefix = "/functions/v1/api";
+  const functionApiPrefix = `${functionPrefix}/api/v1`;
+
+  if (pathname === "/health" || pathname === `${functionPrefix}/health`) {
+    return "/health";
+  }
+  if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) {
+    return pathname;
+  }
+  if (
+    pathname === functionApiPrefix || pathname.startsWith(`${functionApiPrefix}/`)
+  ) {
+    return pathname.slice(functionPrefix.length);
+  }
   return pathname;
 }
 
