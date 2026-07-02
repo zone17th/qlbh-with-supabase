@@ -1,0 +1,4 @@
+-- Deprecated.
+-- Do not apply this file to production.
+-- Public permit-all RLS policies were replaced by authenticated-only policies
+-- in supabase/migrations/202607020001_auth_rls.sql.
