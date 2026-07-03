@@ -7,6 +7,7 @@ import {
   canManageTargetRole,
   DEFAULT_STAFF_PERMISSIONS,
   hasPermission,
+  isSelfProfileRequest,
   normalizePermissions,
   permissionForRequest,
 } from "./permissions.ts";
@@ -89,6 +90,38 @@ Deno.test("permissionForRequest returns null for unknown subpaths", () => {
   );
 });
 
+Deno.test("permissionForRequest maps user management endpoints", () => {
+  assertEquals(
+    permissionForRequest("GET", ["api", "v1", "users"]),
+    { module: "users", action: "read" },
+  );
+  assertEquals(
+    permissionForRequest("POST", ["api", "v1", "users"]),
+    { module: "users", action: "create" },
+  );
+  assertEquals(
+    permissionForRequest("PUT", ["api", "v1", "users", "user-1"]),
+    { module: "users", action: "update" },
+  );
+  assertEquals(
+    permissionForRequest("POST", [
+      "api",
+      "v1",
+      "users",
+      "user-1",
+      "reset-password",
+    ]),
+    { module: "users", action: "reset_password" },
+  );
+});
+
+Deno.test("isSelfProfileRequest allows only exact me read and update routes", () => {
+  assert(isSelfProfileRequest("GET", ["api", "v1", "me"]));
+  assert(isSelfProfileRequest("PUT", ["api", "v1", "me"]));
+  assertEquals(isSelfProfileRequest("POST", ["api", "v1", "me"]), false);
+  assertEquals(isSelfProfileRequest("GET", ["api", "v1", "me", "extra"]), false);
+});
+
 Deno.test("permissionForRequest returns null for malformed business paths", () => {
   assertEquals(
     permissionForRequest("GET", ["api", "v1", "products", "foo"]),
@@ -131,8 +164,24 @@ Deno.test("permissionForRequest returns null for malformed business paths", () =
     ]),
     null,
   );
+  assertEquals(permissionForRequest("PUT", ["api", "v1", "users"]), null);
   assertEquals(
-    permissionForRequest("GET", ["api", "v1", "users"]),
+    permissionForRequest("PUT", ["api", "v1", "users", ""]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("POST", ["api", "v1", "users", "user-1"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("POST", [
+      "api",
+      "v1",
+      "users",
+      "user-1",
+      "reset-password",
+      "extra",
+    ]),
     null,
   );
 });

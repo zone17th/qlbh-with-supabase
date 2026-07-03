@@ -1,0 +1,255 @@
+import { db, maybeOne, unwrap } from "../db.ts";
+import type { AppRole, AuthContext } from "../auth.ts";
+import {
+  badRequest,
+  HttpError,
+  isIsoDate,
+  notFound,
+  todayIsoDate,
+  trimOrNull,
+} from "../http.ts";
+import {
+  canManageTargetRole,
+  hasPermission,
+  normalizePermissions,
+  type PermissionAction,
+  type PermissionSet,
+} from "../permissions.ts";
+
+type UserProfileRow = {
+  id: string;
+  email: string | null;
+  role: AppRole;
+  full_name: string | null;
+  date_of_birth: string | null;
+  permissions: PermissionSet | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+};
+
+function userDto(row: UserProfileRow) {
+  return {
+    id: row.id,
+    email: row.email,
+    role: row.role,
+    full_name: row.full_name,
+    date_of_birth: row.date_of_birth,
+    permissions: normalizePermissions(row.role, row.permissions ?? {}),
+  };
+}
+
+function listUserDto(row: UserProfileRow) {
+  return {
+    ...userDto(row),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+function requireAuth(auth: AuthContext | null): AuthContext {
+  if (!auth) throw new HttpError(401, "Missing authorization token");
+  return auth;
+}
+
+function requireUserPermission(
+  auth: AuthContext | null,
+  action: PermissionAction,
+): AuthContext {
+  const actor = requireAuth(auth);
+  if (actor.role !== "admin" && actor.role !== "manager") {
+    throw new HttpError(403, "Insufficient permission");
+  }
+  if (!hasPermission(actor, "users", action)) {
+    throw new HttpError(403, "Insufficient permission");
+  }
+  return actor;
+}
+
+function validateManagedRole(value: unknown): AppRole {
+  if (value === "manager" || value === "staff") return value;
+  badRequest("Vai trò chỉ được là manager hoặc staff");
+}
+
+export function resolveManagedRole(
+  existingRole: AppRole,
+  body: object,
+): AppRole {
+  return Object.prototype.hasOwnProperty.call(body, "role")
+    ? validateManagedRole((body as { role?: unknown }).role)
+    : existingRole;
+}
+
+function validateEmail(value: unknown): string {
+  const email = trimOrNull(value);
+  if (!email) badRequest("Email là bắt buộc");
+  return email;
+}
+
+function validatePassword(value: unknown): string {
+  if (typeof value !== "string" || value.length < 6) {
+    badRequest("Mật khẩu phải có ít nhất 6 ký tự");
+  }
+  return value;
+}
+
+export function validateFullName(value: unknown): string | null {
+  const fullName = trimOrNull(value);
+  if (fullName && fullName.length > 120) {
+    badRequest("Họ tên không được vượt quá 120 ký tự");
+  }
+  return fullName;
+}
+
+export function validateDateOfBirth(value: unknown): string | null {
+  const dateOfBirth = trimOrNull(value);
+  if (!dateOfBirth) return null;
+  if (!isIsoDate(dateOfBirth)) badRequest("Ngày sinh không hợp lệ");
+
+  const parsed = new Date(`${dateOfBirth}T00:00:00Z`);
+  if (parsed.toISOString().slice(0, 10) !== dateOfBirth) {
+    badRequest("Ngày sinh không hợp lệ");
+  }
+  if (dateOfBirth > todayIsoDate()) {
+    badRequest("Ngày sinh không được ở tương lai");
+  }
+  return dateOfBirth;
+}
+
+async function loadProfile(id: string): Promise<UserProfileRow | null> {
+  return await maybeOne<UserProfileRow>(
+    db
+      .from("user_profiles")
+      .select("id,email,role,full_name,date_of_birth,permissions")
+      .eq("id", id)
+      .maybeSingle(),
+  );
+}
+
+function assertCanManage(actor: AuthContext, targetRole: AppRole): void {
+  if (!canManageTargetRole(actor.role, targetRole)) {
+    throw new HttpError(403, "Không thể quản lý tài khoản admin");
+  }
+}
+
+export async function getMe(auth: AuthContext | null) {
+  const actor = requireAuth(auth);
+  const profile = await loadProfile(actor.userId);
+  if (!profile) notFound("Không tìm thấy hồ sơ người dùng");
+  return userDto(profile);
+}
+
+export async function updateMe(auth: AuthContext | null, body: any) {
+  const actor = requireAuth(auth);
+  if (!body) badRequest("Thiếu dữ liệu request");
+
+  const row = await unwrap<UserProfileRow>(
+    db
+      .from("user_profiles")
+      .update({
+        full_name: validateFullName(body.fullName),
+        date_of_birth: validateDateOfBirth(body.dateOfBirth),
+      })
+      .eq("id", actor.userId)
+      .select("id,email,role,full_name,date_of_birth,permissions")
+      .single(),
+  );
+  return userDto(row);
+}
+
+export async function listUsers(auth: AuthContext | null) {
+  const actor = requireUserPermission(auth, "read");
+  let query = db
+    .from("user_profiles")
+    .select(
+      "id,email,role,full_name,date_of_birth,permissions,created_at,updated_at",
+    )
+    .order("created_at", { ascending: false });
+  if (actor.role === "manager") query = query.neq("role", "admin");
+
+  const rows = await unwrap<UserProfileRow[]>(query);
+  return rows.map(listUserDto);
+}
+
+export async function createUser(auth: AuthContext | null, body: any) {
+  const actor = requireUserPermission(auth, "create");
+  if (!body) badRequest("Thiếu dữ liệu request");
+
+  const email = validateEmail(body.email);
+  const password = validatePassword(body.password);
+  const role = validateManagedRole(body.role);
+  assertCanManage(actor, role);
+
+  const { data, error } = await db.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (error || !data.user) {
+    badRequest(error?.message ?? "Không thể tạo tài khoản");
+  }
+
+  const row = await unwrap<UserProfileRow>(
+    db
+      .from("user_profiles")
+      .upsert({
+        id: data.user.id,
+        email,
+        role,
+        full_name: validateFullName(body.fullName),
+        date_of_birth: validateDateOfBirth(body.dateOfBirth),
+        permissions: normalizePermissions(role, body.permissions),
+      })
+      .select("id,email,role,full_name,date_of_birth,permissions")
+      .single(),
+  );
+  return userDto(row);
+}
+
+export async function updateUser(
+  auth: AuthContext | null,
+  id: string,
+  body: any,
+) {
+  const actor = requireUserPermission(auth, "update");
+  if (!body) badRequest("Thiếu dữ liệu request");
+
+  const existing = await loadProfile(id);
+  if (!existing) notFound("Không tìm thấy người dùng");
+  assertCanManage(actor, existing.role);
+
+  const role = resolveManagedRole(existing.role, body);
+  assertCanManage(actor, role);
+
+  const row = await unwrap<UserProfileRow>(
+    db
+      .from("user_profiles")
+      .update({
+        role,
+        full_name: validateFullName(body.fullName),
+        date_of_birth: validateDateOfBirth(body.dateOfBirth),
+        permissions: normalizePermissions(role, body.permissions),
+      })
+      .eq("id", id)
+      .select("id,email,role,full_name,date_of_birth,permissions")
+      .single(),
+  );
+  return userDto(row);
+}
+
+export async function resetUserPassword(
+  auth: AuthContext | null,
+  id: string,
+  body: any,
+) {
+  const actor = requireUserPermission(auth, "reset_password");
+  if (!body) badRequest("Thiếu dữ liệu request");
+
+  const existing = await loadProfile(id);
+  if (!existing) notFound("Không tìm thấy người dùng");
+  assertCanManage(actor, existing.role);
+
+  const password = validatePassword(body.password);
+  const { error } = await db.auth.admin.updateUserById(id, { password });
+  if (error) badRequest(error.message);
+  return { id };
+}

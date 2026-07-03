@@ -251,7 +251,37 @@ export function permissionForRequest(
     }
   }
 
+  if (resource === "users") {
+    const hasUserId = typeof id === "string" && id.length > 0;
+    if (isCollection && normalizedMethod === "GET") {
+      return { module: "users", action: "read" };
+    }
+    if (isCollection && normalizedMethod === "POST") {
+      return { module: "users", action: "create" };
+    }
+    if (hasUserId && segments.length === 4 && normalizedMethod === "PUT") {
+      return { module: "users", action: "update" };
+    }
+    if (
+      hasUserId && segments.length === 5 && action === "reset-password" &&
+      normalizedMethod === "POST"
+    ) {
+      return { module: "users", action: "reset_password" };
+    }
+  }
+
   return null;
+}
+
+export function isSelfProfileRequest(
+  method: string,
+  segments: string[],
+): boolean {
+  const normalizedMethod = method.toUpperCase();
+  return segments.length === 3 && segments[0] === "api" &&
+    segments[1] === "v1" &&
+    segments[2] === "me" &&
+    (normalizedMethod === "GET" || normalizedMethod === "PUT");
 }
 
 function isPositiveIntegerSegment(value: string | undefined): boolean {

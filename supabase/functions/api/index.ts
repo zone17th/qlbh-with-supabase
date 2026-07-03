@@ -10,7 +10,11 @@ import {
   parsePositiveId,
 } from "./http.ts";
 import { authenticateRequest, type AuthContext } from "./auth.ts";
-import { hasPermission, permissionForRequest } from "./permissions.ts";
+import {
+  hasPermission,
+  isSelfProfileRequest,
+  permissionForRequest,
+} from "./permissions.ts";
 import type { RouteContext } from "./types.ts";
 import {
   createCategory,
@@ -54,6 +58,14 @@ import {
   listSaleRecords,
   updateSaleRecord,
 } from "./services/sales.ts";
+import {
+  createUser,
+  getMe,
+  listUsers,
+  resetUserPassword,
+  updateMe,
+  updateUser,
+} from "./services/users.ts";
 
 function isBusinessApi(segments: string[]): boolean {
   return segments[0] === "api" && segments[1] === "v1";
@@ -64,6 +76,7 @@ function enforcePermission(
   method: string,
   segments: string[],
 ): void {
+  if (isSelfProfileRequest(method, segments)) return;
   const permission = permissionForRequest(method, segments);
   if (!permission) throw new HttpError(404, "Not Found");
   if (!hasPermission(auth, permission.module, permission.action)) {
@@ -79,6 +92,45 @@ async function route(ctx: RouteContext): Promise<Response> {
   const resource = ctx.segments[2];
   const id = parsePositiveId(ctx.segments[3]);
   const action = ctx.segments[4];
+
+  if (resource === "me") {
+    if (ctx.segments.length === 3 && ctx.method === "GET") {
+      return ok(await getMe(ctx.auth));
+    }
+    if (ctx.segments.length === 3 && ctx.method === "PUT") {
+      return ok(await updateMe(ctx.auth, await parseJsonBody(ctx.request)));
+    }
+  }
+
+  if (resource === "users") {
+    const userId = ctx.segments[3];
+    const userAction = ctx.segments[4];
+    if (ctx.segments.length === 3 && ctx.method === "GET") {
+      return ok(await listUsers(ctx.auth));
+    }
+    if (ctx.segments.length === 3 && ctx.method === "POST") {
+      return created(
+        await createUser(ctx.auth, await parseJsonBody(ctx.request)),
+      );
+    }
+    if (ctx.segments.length === 4 && userId && ctx.method === "PUT") {
+      return ok(
+        await updateUser(ctx.auth, userId, await parseJsonBody(ctx.request)),
+      );
+    }
+    if (
+      ctx.segments.length === 5 && userId && userAction === "reset-password" &&
+      ctx.method === "POST"
+    ) {
+      return ok(
+        await resetUserPassword(
+          ctx.auth,
+          userId,
+          await parseJsonBody(ctx.request),
+        ),
+      );
+    }
+  }
 
   if (resource === "product-categories") {
     if (!id && ctx.method === "GET") return ok(await listCategories(ctx.query));
