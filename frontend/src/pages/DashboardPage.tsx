@@ -140,7 +140,8 @@ export function DashboardPage() {
   return (
     <div className="space-y-6 animate-in">
       {/* ═══ Header Row ═══ */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <div className="rounded-2xl border border-divider bg-white p-4 shadow-soft-md md:p-5">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">
             Tổng quan
@@ -151,7 +152,7 @@ export function DashboardPage() {
         </div>
 
         {/* Date range controls */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full xl:w-auto">
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <span className="hidden sm:flex items-center justify-center text-disabled bg-white w-9 h-9 rounded-lg border border-divider shadow-sm">
               <CalendarDays size={16} />
@@ -201,6 +202,7 @@ export function DashboardPage() {
             </button>
           </div>
         </div>
+        </div>
       </div>
 
       {/* ═══ Error ═══ */}
@@ -219,7 +221,7 @@ export function DashboardPage() {
       {summary && (
         <>
           {/* ═══ KPI Cards ═══ */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
             <KpiCard
               icon={<ShoppingCart size={20} />}
               iconClass="bg-brand-500/10 text-brand-600"
@@ -260,15 +262,15 @@ export function DashboardPage() {
           </div>
 
           {/* ═══ Charts Row 1 : Revenue area + Order status donut ═══ */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-5">
             {/* Revenue / Profit area chart */}
-            <div className="xl:col-span-2 bg-white rounded-2xl border border-divider shadow-soft-md p-6">
-              <div className="flex items-center justify-between mb-6">
+            <div className="xl:col-span-2 bg-white rounded-2xl border border-divider shadow-soft-md p-4 md:p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 md:mb-6">
                 <div className="flex items-center gap-2">
                   <Activity size={18} className="text-brand-500" />
                   <h3 className="font-bold text-ink">Doanh thu & Lợi nhuận</h3>
                 </div>
-                <div className="flex gap-4 text-xs">
+                <div className="flex flex-wrap gap-3 md:gap-4 text-xs">
                   <span className="flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-brand-500" />
                     Doanh thu
@@ -279,7 +281,7 @@ export function DashboardPage() {
                   </span>
                 </div>
               </div>
-              <div className="h-72">
+              <div className="h-56 md:h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartDataArea} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                     <defs>
@@ -314,12 +316,12 @@ export function DashboardPage() {
             </div>
 
             {/* Order status donut */}
-            <div className="bg-white rounded-2xl border border-divider shadow-soft-md p-6">
+            <div className="bg-white rounded-2xl border border-divider shadow-soft-md p-4 md:p-6">
               <div className="flex items-center gap-2 mb-4">
                 <PieChartIcon size={18} className="text-violet-500" />
                 <h3 className="font-bold text-ink">Trạng thái đơn</h3>
               </div>
-              <div className="h-52">
+              <div className="h-44 md:h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -342,7 +344,7 @@ export function DashboardPage() {
                 </ResponsiveContainer>
               </div>
               {/* Mini stats */}
-              <div className="grid grid-cols-2 gap-3 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-2 md:gap-3 mt-4">
                 {statusData.map((s) => (
                   <div key={s.name} className="flex items-center gap-2 p-2 rounded-lg bg-canvas">
                     <span className="w-2 h-2 rounded-full" style={{ background: s.color }} />
@@ -355,19 +357,19 @@ export function DashboardPage() {
           </div>
 
           {/* ═══ Charts Row 2 : Category bar chart + Top products ═══ */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-5">
             {/* Category revenue bar */}
-            <div className="xl:col-span-2 bg-white rounded-2xl border border-divider shadow-soft-md p-6">
-              <div className="flex items-center gap-2 mb-6">
+            <div className="xl:col-span-2 bg-white rounded-2xl border border-divider shadow-soft-md p-4 md:p-6">
+              <div className="flex items-center gap-2 mb-4 md:mb-6">
                 <BarChart3 size={18} className="text-cyan-500" />
                 <h3 className="font-bold text-ink">Doanh thu theo danh mục</h3>
               </div>
               {categoryChartData.length === 0 ? (
-                <div className="flex items-center justify-center h-56 text-sm text-disabled">
+                <div className="flex items-center justify-center h-44 md:h-56 text-sm text-disabled">
                   Chưa có doanh thu danh mục
                 </div>
               ) : (
-                <div className="h-64">
+                <div className="h-56 md:h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={categoryChartData} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
@@ -386,7 +388,7 @@ export function DashboardPage() {
             </div>
 
             {/* Top products ranking */}
-            <div className="bg-white rounded-2xl border border-divider shadow-soft-md p-6">
+            <div className="bg-white rounded-2xl border border-divider shadow-soft-md p-4 md:p-6">
               <div className="flex items-center gap-2 mb-5">
                 <TrendingUp size={18} className="text-amber-500" />
                 <h3 className="font-bold text-ink">Sản phẩm bán chạy</h3>
@@ -467,7 +469,7 @@ function DailyStatsChart({
 
   return (
     <div className="bg-white rounded-2xl border border-divider shadow-soft-md overflow-hidden">
-      <div className="flex items-center gap-2 px-6 py-4 border-b border-divider">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-divider md:px-6 md:py-4">
         <CalendarDays size={18} className="text-brand-500" />
         <h3 className="font-bold text-ink">Chi tiết theo ngày</h3>
         <span className="text-xs text-disabled ml-1">{dailyChartData.length} ngày</span>
@@ -500,15 +502,15 @@ function DailyStatsChart({
       </div>
 
       {view === "chart" ? (
-        <div className="p-6">
+        <div className="p-4 md:p-6">
           {dailyChartData.length === 0 ? (
-            <div className="flex items-center justify-center h-56 text-sm text-disabled">
+            <div className="flex items-center justify-center h-44 md:h-56 text-sm text-disabled">
               Không có dữ liệu trong khoảng thời gian này
             </div>
           ) : (
             <>
               {/* Legend */}
-              <div className="flex flex-wrap gap-4 text-xs mb-4">
+              <div className="flex flex-wrap gap-3 md:gap-4 text-xs mb-4">
                 <span className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-sm bg-brand-500" />
                   Doanh thu
@@ -527,7 +529,7 @@ function DailyStatsChart({
                 </span>
               </div>
 
-              <div className="h-80">
+              <div className="h-64 md:h-80" data-testid="daily-chart-shell">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart
                     data={dailyChartData}
@@ -706,10 +708,10 @@ function KpiCard({
 }) {
   return (
     <div
-      className={`relative bg-white rounded-2xl border border-divider shadow-soft-md p-5 border-l-4 ${borderClass} transition-all hover:shadow-soft-lg group`}
+      className={`relative bg-white rounded-xl md:rounded-2xl border border-divider shadow-soft-md p-3 md:p-5 border-l-4 ${borderClass} transition-all hover:shadow-soft-lg group`}
     >
       <div className="flex items-start justify-between">
-        <div className={`p-2.5 rounded-xl ${iconClass}`}>{icon}</div>
+        <div className={`p-2 rounded-lg md:p-2.5 md:rounded-xl ${iconClass}`}>{icon}</div>
         {badge && (
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${
@@ -723,9 +725,9 @@ function KpiCard({
           </span>
         )}
       </div>
-      <p className="mt-3 text-xs font-semibold text-disabled uppercase tracking-wider">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold text-ink tracking-tight">{value}</p>
-      {sub && <p className="mt-2 text-xs text-disabled">{sub}</p>}
+      <p className="mt-2 md:mt-3 text-[11px] md:text-xs font-semibold text-disabled uppercase leading-tight">{label}</p>
+      <p className="mt-1 text-lg sm:text-xl md:text-2xl font-extrabold text-ink tracking-tight break-words">{value}</p>
+      {sub && <p className="mt-1 md:mt-2 text-[11px] md:text-xs text-disabled leading-snug">{sub}</p>}
     </div>
   );
 }
@@ -734,9 +736,9 @@ function KpiCard({
 function DashboardSkeleton() {
   return (
     <div className="space-y-5 animate-pulse">
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-white rounded-2xl border border-divider p-5 h-36">
+          <div key={i} className="bg-white rounded-xl md:rounded-2xl border border-divider p-3 md:p-5 h-28 md:h-36">
             <div className="h-10 w-10 bg-brand-100/40 rounded-xl mb-3" />
             <div className="h-3 w-20 bg-brand-100/40 rounded mb-2" />
             <div className="h-6 w-28 bg-brand-100/40 rounded" />

@@ -314,15 +314,17 @@ export function OrdersPage() {
               {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
-          <div className="flex items-end gap-3">
-            <button onClick={() => void load()} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap">
+          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 lg:flex lg:items-end">
+            <button aria-label="Tìm kiếm đơn hàng" onClick={() => void load()} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
               <Search size={16} /> Tìm kiếm
             </button>
             <button
+              aria-label="Làm mới bộ lọc đơn hàng"
+              title="Làm mới"
               onClick={() => { setCustomerName(""); setOrderTypeFilter(""); setStatusFilter(""); if (page === 0) void load(); else setPage(0); }}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap"
+              className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5"
             >
-              <RefreshCw size={16} /> Làm mới
+              <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
             </button>
           </div>
         </div>
@@ -535,9 +537,10 @@ export function OrdersPage() {
                       <button 
                         type="button" 
                         onClick={() => setForm({ ...form, items: [...form.items, { productId: 0, variantName: "", importTransactionId: 0, quantity: 1, unitSalePrice: 0, discountAmount: 0, warrantyMonths: null }] })} 
-                        className="flex items-center gap-1 px-3 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors"
+                        aria-label="Thêm sản phẩm vào đơn hàng"
+                        className="flex items-center gap-1 px-2.5 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors whitespace-nowrap sm:px-3"
                       >
-                        <Plus size={14} /> Thêm sản phẩm
+                        <Plus size={14} /> <span className="hidden sm:inline">Thêm sản phẩm</span>
                       </button>
                     )}
                   </div>
@@ -695,9 +698,10 @@ export function OrdersPage() {
                       <button 
                         type="button" 
                         onClick={() => setForm({ ...form, extraCosts: [...form.extraCosts, { costName: "", amount: 0 }] })} 
-                        className="flex items-center gap-1 px-3 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors"
+                        aria-label="Thêm chi phí"
+                        className="flex items-center gap-1 px-2.5 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors whitespace-nowrap sm:px-3"
                       >
-                        <Plus size={14} /> Thêm chi phí
+                        <Plus size={14} /> <span className="hidden sm:inline">Thêm chi phí</span>
                       </button>
                     )}
                   </div>

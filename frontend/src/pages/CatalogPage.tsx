@@ -317,10 +317,11 @@ export function CatalogPage() {
                         <label className="text-sm font-medium text-ink/80 required-label">Phân loại sản phẩm</label>
                         <button
                           type="button"
+                          aria-label="Thêm phân loại"
                           onClick={() => setProductForm({ ...productForm, variants: [...productForm.variants, { variantName: "" }] })}
-                          className="flex items-center gap-1 px-3 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors"
+                          className="flex items-center gap-1 px-2.5 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors whitespace-nowrap sm:px-3"
                         >
-                          <Plus size={14} /> Thêm phân loại
+                          <Plus size={14} /> <span className="hidden sm:inline">Thêm phân loại</span>
                         </button>
                       </div>
                       <div className="space-y-2 bg-canvas p-4 rounded-xl border border-divider/50">
@@ -361,18 +362,20 @@ export function CatalogPage() {
                       </div>
                     </div>
 
-                    <div className="flex gap-3 pt-4 border-t border-divider">
+                    <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 pt-4 border-t border-divider sm:flex">
                       <button
                         onClick={() => void submitProduct()}
-                        className="flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 disabled:bg-disabled disabled:cursor-not-allowed transition-all shadow-md shadow-brand-500/20"
+                        className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 disabled:bg-disabled disabled:cursor-not-allowed transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-6"
                       >
                         <Save size={16} /> {productForm.id ? "Cập nhật sản phẩm" : "Thêm sản phẩm"}
                       </button>
                       <button
+                        aria-label="Làm mới biểu mẫu sản phẩm"
+                        title="Làm mới"
                         onClick={() => { setProductForm(emptyProduct); setHasSubmittedProduct(false); setError(null); }}
-                        className="flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all"
+                        className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all sm:w-auto sm:px-6"
                       >
-                        <RefreshCw size={16} /> Làm mới
+                        <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
                       </button>
                     </div>
                   </div>
@@ -406,18 +409,21 @@ export function CatalogPage() {
                         </select>
                       </div>
                     </div>
-                    <div className="flex gap-3 pt-3">
+                    <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 pt-3 sm:flex">
                       <button
+                        aria-label="Tìm kiếm sản phẩm"
                         onClick={() => { if (productPage === 0) void loadProducts(); else setProductPage(0); }}
-                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20"
+                        className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5"
                       >
                         <Search size={16} /> Tìm kiếm
                       </button>
                       <button
+                        aria-label="Làm mới bộ lọc sản phẩm"
+                        title="Làm mới"
                         onClick={() => { setKeyword(""); setFilterCategoryId(0); if (productPage === 0) void loadProducts(true); else setProductPage(0); }}
-                        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all"
+                        className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all sm:w-auto sm:px-5"
                       >
-                        <RefreshCw size={16} /> Làm mới
+                        <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
                       </button>
                     </div>
                   </div>
@@ -554,18 +560,20 @@ export function CatalogPage() {
                         />
                       </div>
                     </div>
-                    <div className="flex gap-3 pt-4 border-t border-divider">
+                    <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 pt-4 border-t border-divider sm:flex">
                       <button
                         onClick={() => void submitCategory()}
-                        className="flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 disabled:bg-disabled disabled:cursor-not-allowed transition-all shadow-md shadow-brand-500/20"
+                        className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 disabled:bg-disabled disabled:cursor-not-allowed transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-6"
                       >
                         <Save size={16} /> {categoryForm.id ? "Cập nhật danh mục" : "Thêm danh mục"}
                       </button>
                       <button
+                        aria-label="Làm mới biểu mẫu danh mục"
+                        title="Làm mới"
                         onClick={() => { setCategoryForm(emptyCategory); setHasSubmittedCategory(false); setError(null); }}
-                        className="flex items-center justify-center gap-2 px-6 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all"
+                        className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all sm:w-auto sm:px-6"
                       >
-                        <RefreshCw size={16} /> Làm mới
+                        <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
                       </button>
                     </div>
                   </div>

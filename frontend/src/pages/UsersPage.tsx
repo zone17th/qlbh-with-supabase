@@ -31,7 +31,7 @@ type UserForm = {
 
 export const BUSINESS_PERMISSION_OPTIONS: PermissionOption[] = [
   { module: "catalog", action: "read", label: "Xem sản phẩm" },
-  { module: "catalog", action: "create", label: "Tạo sản phẩm" },
+  { module: "catalog", action: "create", label: "Thêm mới sản phẩm" },
   { module: "catalog", action: "update", label: "Cập nhật sản phẩm" },
   { module: "catalog", action: "delete", label: "Xóa sản phẩm" },
   { module: "inventory", action: "read", label: "Xem kho" },
@@ -39,17 +39,17 @@ export const BUSINESS_PERMISSION_OPTIONS: PermissionOption[] = [
   { module: "inventory", action: "export", label: "Xuất kho" },
   { module: "inventory", action: "delete", label: "Xóa tồn kho" },
   { module: "orders", action: "read", label: "Xem đơn hàng" },
-  { module: "orders", action: "create", label: "Tạo đơn hàng" },
+  { module: "orders", action: "create", label: "Thêm mới đơn hàng" },
   { module: "orders", action: "update", label: "Cập nhật đơn hàng" },
   { module: "orders", action: "delete", label: "Xóa đơn hàng" },
   { module: "orders", action: "update_status", label: "Cập nhật trạng thái đơn" },
   { module: "orders", action: "restore_stock", label: "Hoàn kho" },
   { module: "shipping", action: "read", label: "Xem đơn vị giao hàng" },
-  { module: "shipping", action: "create", label: "Tạo đơn vị giao hàng" },
+  { module: "shipping", action: "create", label: "Thêm mới đơn vị giao hàng" },
   { module: "shipping", action: "update", label: "Cập nhật đơn vị giao hàng" },
   { module: "shipping", action: "delete", label: "Xóa đơn vị giao hàng" },
   { module: "sales", action: "read", label: "Xem bán hàng" },
-  { module: "sales", action: "create", label: "Tạo giao dịch bán hàng" },
+  { module: "sales", action: "create", label: "Thêm mới giao dịch bán hàng" },
   { module: "sales", action: "update", label: "Cập nhật giao dịch bán hàng" },
   { module: "sales", action: "delete", label: "Xóa giao dịch bán hàng" },
   { module: "statistics", action: "read", label: "Xem thống kê" },
@@ -145,9 +145,9 @@ export function UsersPage() {
       await userService.create(toUserInput(createForm, true));
       setCreateForm(DEFAULT_USER_FORM);
       await loadUsers();
-      setMessage({ tone: "success", text: "Đã tạo người dùng." });
+      setMessage({ tone: "success", text: "Đã thêm mới người dùng." });
     } catch (caught) {
-      setMessage({ tone: "error", text: errorText(caught, "Không thể tạo người dùng.") });
+      setMessage({ tone: "error", text: errorText(caught, "Không thể thêm mới người dùng.") });
     } finally {
       setIsSaving(false);
     }
@@ -201,7 +201,7 @@ export function UsersPage() {
           Quản lý người dùng
         </h1>
         <p className="mt-1 text-xs md:text-sm text-muted">
-          Tạo tài khoản, cập nhật vai trò và phân quyền nghiệp vụ.
+          Thêm mới tài khoản, cập nhật vai trò và phân quyền nghiệp vụ.
         </p>
       </div>
 
@@ -209,12 +209,12 @@ export function UsersPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] gap-5">
         <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-5" onSubmit={handleCreate}>
-          <SectionTitle icon={<UserPlus size={18} />} title="Tạo người dùng" />
+          <SectionTitle icon={<UserPlus size={18} />} title="Thêm mới người dùng" />
           <UserFields actorRole={actorRole} form={createForm} onChange={setCreateForm} requirePassword />
           <PermissionChecks form={createForm} onChange={setCreateForm} />
           <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSaving} type="submit">
             <UserPlus size={18} />
-            Tạo người dùng
+            Thêm mới người dùng
           </button>
         </form>
 

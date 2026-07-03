@@ -41,11 +41,11 @@ export function ShippingProvidersPage() {
 
   const fieldErrors = hasSubmitted ? validate() : {};
 
-  async function load() {
+  async function load(reset = false) {
     setLoading(true);
     setError(null);
     try {
-      const result = await shippingService.list({ page, size: 20, keyword });
+      const result = await shippingService.list({ page: reset ? 0 : page, size: 20, keyword: reset ? "" : keyword });
       setProviders(result.items);
       setTotalPages(result.totalPages);
     } catch (err) {
@@ -118,34 +118,50 @@ export function ShippingProvidersPage() {
     setIsFormOpen(false);
   }
 
+  function handleSearch() {
+    if (page === 0) void load();
+    else setPage(0);
+  }
+
+  function handleResetSearch() {
+    setKeyword("");
+    if (page === 0) void load(true);
+    else setPage(0);
+  }
+
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       {/* Page Header */}
       <div className="mb-4">
         <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Đơn vị giao hàng</h1>
         <p className="mt-1 text-xs md:text-sm text-muted">Đơn vị giao hàng và danh sách shipper.</p>
       </div>
 
+      <button onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all hover:bg-brand-700" type="button">
+        <Plus size={16} /> Tạo đơn vị
+      </button>
+
       {/* Search */}
       <div className="bg-white rounded-lg shadow-soft-md p-4 md:p-5">
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_auto] gap-3 items-end">
+        <div className="grid grid-cols-1 gap-4">
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-ink/80 mb-1">Tìm kiếm</label>
+            <label className="text-sm font-medium text-ink/80 mb-1">Tên đơn vị giao hàng</label>
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && void load()}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               placeholder="Tên đơn vị..."
               className="px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
             />
           </div>
-          <button onClick={() => void load()} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap">
-            <Search size={16} /> Tìm kiếm
-          </button>
-          <button onClick={openCreate} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-ink text-white rounded-lg font-bold text-sm hover:bg-ink/90 transition-all whitespace-nowrap" type="button">
-            <Plus size={16} /> Tạo đơn vị
-          </button>
+          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 sm:flex sm:items-end">
+            <button aria-label="Tìm kiếm đơn vị giao hàng" onClick={handleSearch} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
+              <Search size={16} /> Tìm kiếm
+            </button>
+            <button aria-label="Làm mới bộ lọc đơn vị giao hàng" title="Làm mới" onClick={handleResetSearch} className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5">
+              <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -184,9 +200,10 @@ export function ShippingProvidersPage() {
                   <label className="text-sm font-medium text-ink/80 required-label">Shipper</label>
                   <button
                     onClick={() => setForm({ ...form, shippers: [...form.shippers, { shipperName: "", shipperPhone: "" }] })}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors"
+                    aria-label="Thêm shipper"
+                    className="flex items-center gap-1 px-2.5 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors whitespace-nowrap sm:px-3"
                   >
-                    <Plus size={14} /> Thêm shipper
+                    <Plus size={14} /> <span className="hidden sm:inline">Thêm shipper</span>
                   </button>
                 </div>
                 <div className="space-y-2 bg-canvas p-4 rounded-xl border border-divider/50">
@@ -233,12 +250,12 @@ export function ShippingProvidersPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-4 border-t border-divider">
-                <button onClick={() => void submit()} className="flex items-center justify-center gap-2 flex-1 sm:flex-none px-6 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap">
+              <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 pt-4 border-t border-divider sm:flex">
+                <button onClick={() => void submit()} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-6">
                   <Save size={16} /> {form.id ? "Cập nhật đơn vị" : "Tạo đơn vị"}
                 </button>
-                <button onClick={() => setForm(emptyForm)} className="flex items-center justify-center gap-2 flex-1 sm:flex-none px-6 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap">
-                  <RefreshCw size={16} /> Làm mới
+                <button aria-label="Làm mới biểu mẫu đơn vị giao hàng" title="Làm mới" onClick={() => setForm(emptyForm)} className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-6">
+                  <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
                 </button>
               </div>
             </div>

@@ -62,6 +62,16 @@ describe("BUSINESS_PERMISSION_OPTIONS", () => {
       expect.objectContaining({ module: "statistics", action: "export" }),
     );
   });
+
+  it("uses Thêm mới labels for create permissions", () => {
+    expect(BUSINESS_PERMISSION_OPTIONS.filter((option) => option.action === "create").map((option) => option.label)).toEqual([
+      "Thêm mới sản phẩm",
+      "Thêm mới đơn hàng",
+      "Thêm mới đơn vị giao hàng",
+      "Thêm mới giao dịch bán hàng",
+    ]);
+    expect(BUSINESS_PERMISSION_OPTIONS.some((option) => option.label.startsWith("Tạo"))).toBe(false);
+  });
 });
 
 describe("PERMISSION_GROUPS", () => {

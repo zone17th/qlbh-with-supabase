@@ -29,6 +29,7 @@ const emptyExport: InventoryExportForm = {
 
 export function InventoryPage() {
   const [tab, setTab] = useState<"IMPORT" | "EXPORT">("IMPORT");
+  const [dataTab, setDataTab] = useState<"SUMMARY" | "TRANSACTIONS">("SUMMARY");
   const [products, setProducts] = useState<Product[]>([]);
   const [summary, setSummary] = useState<InventorySummary[]>([]);
   const [transactions, setTransactions] = useState<InventoryTransaction[]>([]);
@@ -364,18 +365,18 @@ export function InventoryPage() {
                         </div>
                       </div>
                     ))}
-                    <button onClick={() => setImportForm({ ...importForm, items: [...importForm.items, { variantName: "", importPrice: 0, quantity: 1 }] })} className="mt-2 flex items-center gap-1 px-3 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors inline-flex">
-                      <Plus size={14} /> Thêm phân loại
+                    <button aria-label="Thêm phân loại nhập kho" onClick={() => setImportForm({ ...importForm, items: [...importForm.items, { variantName: "", importPrice: 0, quantity: 1 }] })} className="mt-2 inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors whitespace-nowrap sm:px-3">
+                      <Plus size={14} /> <span className="hidden sm:inline">Thêm phân loại</span>
                     </button>
                   </div>
                 </div>
               </div>
-              <div className="flex gap-3 pt-2">
-                <button onClick={() => void submitImport()} className="flex items-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20">
+              <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 pt-2 sm:flex">
+                <button onClick={() => void submitImport()} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
                   <Save size={16} /> Nhập kho
                 </button>
-                <button onClick={() => { setImportForm(emptyImport); setHasSubmittedImport(false); setError(null); }} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all">
-                  <RefreshCw size={16} /> Làm mới
+                <button aria-label="Làm mới biểu mẫu nhập kho" title="Làm mới" onClick={() => { setImportForm(emptyImport); setHasSubmittedImport(false); setError(null); }} className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all sm:w-auto sm:px-5">
+                  <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
                 </button>
               </div>
             </div>
@@ -440,18 +441,18 @@ export function InventoryPage() {
                         </div>
                       );
                     })}
-                    <button onClick={() => setExportForm({ ...exportForm, items: [...exportForm.items, { variantName: "", importTransactionId: 0, quantity: 1 }] })} className="mt-2 flex items-center gap-1 px-3 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors inline-flex">
-                      <Plus size={14} /> Thêm phân loại
+                    <button aria-label="Thêm phân loại xuất kho" onClick={() => setExportForm({ ...exportForm, items: [...exportForm.items, { variantName: "", importTransactionId: 0, quantity: 1 }] })} className="mt-2 inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-divider text-brand-600 rounded-lg text-xs font-bold hover:bg-brand-50 hover:border-brand-200 transition-colors whitespace-nowrap sm:px-3">
+                      <Plus size={14} /> <span className="hidden sm:inline">Thêm phân loại</span>
                     </button>
                   </div>
                 </div>
               </div>
-              <div className="flex gap-3 pt-2">
-                <button onClick={() => void submitExport()} className="flex items-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20">
+              <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 pt-2 sm:flex">
+                <button onClick={() => void submitExport()} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
                   <Save size={16} /> Xuất kho
                 </button>
-                <button onClick={() => { setExportForm(emptyExport); setHasSubmittedExport(false); setError(null); }} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all">
-                  <RefreshCw size={16} /> Làm mới
+                <button aria-label="Làm mới biểu mẫu xuất kho" title="Làm mới" onClick={() => { setExportForm(emptyExport); setHasSubmittedExport(false); setError(null); }} className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all sm:w-auto sm:px-5">
+                  <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
                 </button>
               </div>
             </div>
@@ -459,12 +460,39 @@ export function InventoryPage() {
         </div>
       </div>
 
-      {/* INVENTORY SUMMARY SECTION */}
-      <div className="bg-white rounded-2xl border border-divider overflow-hidden shadow-soft-md mb-6">
-        <div className="px-6 py-4 border-b border-divider bg-white">
-          <h3 className="text-lg font-bold text-ink">Tổng hợp tồn kho</h3>
+      <div data-testid="inventory-data-card" className="bg-white rounded-2xl border border-divider overflow-hidden shadow-soft-md">
+        <div className="p-2 bg-brand-100/30 border-b border-divider">
+          <div className="flex rounded-xl border border-divider/50 bg-brand-100/30 p-1.5">
+            <button
+              aria-selected={dataTab === "SUMMARY"}
+              className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-bold transition-all ${
+                dataTab === "SUMMARY" ? "bg-white text-brand-600 shadow-soft-sm" : "text-muted hover:text-ink/80"
+              }`}
+              onClick={() => setDataTab("SUMMARY")}
+              role="tab"
+              type="button"
+            >
+              Tổng hợp tồn kho
+            </button>
+            <button
+              aria-selected={dataTab === "TRANSACTIONS"}
+              className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-bold transition-all ${
+                dataTab === "TRANSACTIONS" ? "bg-white text-brand-600 shadow-soft-sm" : "text-muted hover:text-ink/80"
+              }`}
+              onClick={() => setDataTab("TRANSACTIONS")}
+              role="tab"
+              type="button"
+            >
+              Lịch sử giao dịch kho
+            </button>
+          </div>
         </div>
-        <div className="p-4 bg-canvas/60 border-b border-divider flex flex-wrap gap-4 items-end">
+
+        {/* INVENTORY SUMMARY SECTION */}
+        {dataTab === "SUMMARY" && (
+        <>
+        <h3 className="sr-only">Tổng hợp tồn kho</h3>
+        <div className="p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
           <div className="flex flex-col flex-1 min-w-[200px]">
             <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Sản phẩm</label>
             <select value={sumProductId} onChange={(e) => setSumProductId(e.target.value ? Number(e.target.value) : "")} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
@@ -486,12 +514,12 @@ export function InventoryPage() {
               Còn khả dụng
             </label>
           </div>
-          <div className="flex gap-2">
-            <button onClick={handleSearchSummary} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap">
+          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-2 w-full sm:w-auto sm:flex">
+            <button aria-label="Tìm kiếm tồn kho" onClick={handleSearchSummary} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
               <Search size={16} /> Tìm kiếm
             </button>
-            <button onClick={handleResetSummary} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap">
-              <RefreshCw size={16} /> Làm mới
+            <button aria-label="Làm mới bộ lọc tồn kho" title="Làm mới" onClick={handleResetSummary} className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5">
+              <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
             </button>
           </div>
         </div>
@@ -565,14 +593,14 @@ export function InventoryPage() {
             {summary.length > 0 && <Pagination page={summaryPage} totalPages={summaryTotalPages} onChange={setSummaryPage} />}
           </div>
         </DataState>
-      </div>
+        </>
+      )}
 
       {/* TRANSACTIONS SECTION */}
-      <div className="bg-white rounded-2xl shadow-soft-md border border-divider overflow-hidden">
-        <div className="px-6 py-4 border-b border-divider bg-white">
-          <h3 className="text-lg font-bold text-ink">Lịch sử giao dịch kho</h3>
-        </div>
-        <div className="p-4 bg-canvas/60 border-b border-divider flex flex-wrap gap-4 items-end">
+      {dataTab === "TRANSACTIONS" && (
+      <>
+        <h3 className="sr-only">Lịch sử giao dịch kho</h3>
+        <div className="p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
           <div className="flex flex-col flex-1 min-w-[150px]">
             <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Loại giao dịch</label>
             <select value={txType} onChange={(e) => setTxType(e.target.value)} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
@@ -600,12 +628,12 @@ export function InventoryPage() {
             <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Đến ngày</label>
             <DatePicker value={txDateTo} onChange={(val) => setTxDateTo(val)} />
           </div>
-          <div className="flex gap-2">
-            <button onClick={handleSearchTx} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap">
+          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-2 w-full sm:w-auto sm:flex">
+            <button aria-label="Tìm kiếm giao dịch kho" onClick={handleSearchTx} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
               <Search size={16} /> Tìm kiếm
             </button>
-            <button onClick={handleResetTx} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap">
-              <RefreshCw size={16} /> Làm mới
+            <button aria-label="Làm mới bộ lọc giao dịch kho" title="Làm mới" onClick={handleResetTx} className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5">
+              <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
             </button>
           </div>
         </div>
@@ -694,6 +722,8 @@ export function InventoryPage() {
             {transactions.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
           </div>
         </DataState>
+      </>
+      )}
       </div>
     </div>
   );

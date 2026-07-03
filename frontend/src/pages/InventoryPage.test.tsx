@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const catalogMocks = vi.hoisted(() => ({
@@ -30,7 +31,7 @@ afterEach(() => {
 });
 
 describe("InventoryPage", () => {
-  it("uses paginated inventory summary results", async () => {
+  function mockInventoryPageData() {
     catalogMocks.products.mockResolvedValue({
       items: [{ id: 1, name: "Áo thun", categoryId: 1, warrantyMonths: 1, variants: [{ variantName: "Đen" }] }],
       page: 0,
@@ -63,6 +64,10 @@ describe("InventoryPage", () => {
       totalElements: 0,
       totalPages: 0,
     });
+  }
+
+  it("uses paginated inventory summary results", async () => {
+    mockInventoryPageData();
 
     render(<InventoryPage />);
 
@@ -70,5 +75,55 @@ describe("InventoryPage", () => {
 
     await waitFor(() => expect(inventoryMocks.summary).toHaveBeenCalledWith(expect.objectContaining({ page: 0, size: 20 })));
     expect(screen.getByText("Trang 1 / 2")).toBeInTheDocument();
+  });
+
+  it("shows inventory summary and transaction history as separate tabs", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+
+    expect(screen.getByRole("tab", { name: "Tổng hợp tồn kho" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("heading", { name: "Lịch sử giao dịch kho" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+
+    expect(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("heading", { name: "Tổng hợp tồn kho" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lịch sử giao dịch kho" })).toBeInTheDocument();
+  });
+
+  it("places inventory data tabs inside the data card header", async () => {
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+
+    const dataCard = screen.getByTestId("inventory-data-card");
+
+    expect(within(dataCard).getByRole("tab", { name: "Tổng hợp tồn kho" })).toBeInTheDocument();
+    expect(within(dataCard).getByRole("button", { name: "Tìm kiếm tồn kho" })).toBeInTheDocument();
+  });
+
+  it("uses compact mobile action buttons for forms and filters", async () => {
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+
+    const importReset = screen.getByRole("button", { name: "Làm mới biểu mẫu nhập kho" });
+    const addImportVariant = screen.getByRole("button", { name: "Thêm phân loại nhập kho" });
+    const summarySearch = screen.getByRole("button", { name: "Tìm kiếm tồn kho" });
+    const summaryReset = screen.getByRole("button", { name: "Làm mới bộ lọc tồn kho" });
+
+    expect(importReset).toHaveClass("w-12");
+    expect(within(importReset).getByText("Làm mới")).toHaveClass("hidden", "sm:inline");
+    expect(within(addImportVariant).getByText("Thêm phân loại")).toHaveClass("hidden", "sm:inline");
+    expect(summarySearch).toHaveClass("whitespace-nowrap");
+    expect(summaryReset).toHaveClass("w-12");
   });
 });
