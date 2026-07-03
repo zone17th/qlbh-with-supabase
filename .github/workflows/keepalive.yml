@@ -1,0 +1,23 @@
+name: Keep Supabase Awake
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping keepalive endpoint every 5 days
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            day=$(( $(date -u +%s) / 86400 ))
+            if [ $(( day % 5 )) -ne 0 ]; then
+              echo "Skipping keepalive today."
+              exit 0
+            fi
+          fi
+
+          curl -fsS "https://sjodfzwczxrrvodzpulj.functions.supabase.co/api/api/v1/keepalive"

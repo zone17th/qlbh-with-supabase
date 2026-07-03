@@ -69,6 +69,7 @@ import {
   updateMe,
   updateUser,
 } from "./services/users.ts";
+import { keepalive } from "./services/keepalive.ts";
 
 function isBusinessApi(segments: string[]): boolean {
   return segments[0] === "api" && segments[1] === "v1";
@@ -76,12 +77,21 @@ function isBusinessApi(segments: string[]): boolean {
 
 function isPublicApi(method: string, segments: string[]): boolean {
   return (
-    method === "POST" &&
     segments[0] === "api" &&
     segments[1] === "v1" &&
-    segments[2] === "password-setup" &&
-    segments[3] === "complete" &&
-    segments.length === 4
+    (
+      (
+        method === "POST" &&
+        segments[2] === "password-setup" &&
+        segments[3] === "complete" &&
+        segments.length === 4
+      ) ||
+      (
+        method === "GET" &&
+        segments[2] === "keepalive" &&
+        segments.length === 3
+      )
+    )
   );
 }
 
@@ -131,6 +141,10 @@ async function route(ctx: RouteContext): Promise<Response> {
     ctx.method === "POST"
   ) {
     return ok(await completePasswordSetup(await parseJsonBody(ctx.request)));
+  }
+
+  if (resource === "keepalive" && ctx.segments.length === 3 && ctx.method === "GET") {
+    return ok(await keepalive());
   }
 
   if (resource === "users") {
