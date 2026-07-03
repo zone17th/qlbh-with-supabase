@@ -9,7 +9,7 @@ Mục tiêu chính là giữ nguyên hành vi nghiệp vụ đã đặc tả: AP
 - Frontend: React, Vite, TypeScript strict mode, CSS responsive.
 - Backend: Supabase Edge Functions chạy Deno.
 - Database: Supabase PostgreSQL, SQL migrations, enum, FK, index.
-- Authorization: Supabase Auth with `admin` and `staff` roles. New signups default to `admin` in the first secured phase.
+- Authorization: Supabase Auth with `admin`, `manager`, and `staff` roles. Public signup is disabled; admins/managers create internal users and assign detailed staff permissions.
 
 ## Cấu Trúc
 
@@ -36,7 +36,7 @@ Mục tiêu chính là giữ nguyên hành vi nghiệp vụ đã đặc tả: AP
 
 ## Module Chính
 
-- Dashboard thống kê doanh thu, vốn nhập, lợi nhuận, trạng thái đơn.
+- Tổng quan thống kê doanh thu, vốn nhập, lợi nhuận, trạng thái đơn.
 - Danh mục, sản phẩm, phân loại sản phẩm.
 - Kho: nhập batch, xuất thủ công theo lô, summary, import options.
 - Đơn hàng: `ONLINE`, `IN_STORE`, state machine, xuất kho, hủy, hoàn kho.
@@ -64,6 +64,16 @@ VITE_API_BASE_URL=http://127.0.0.1:54321/functions/v1/api/api/v1
 VITE_SUPABASE_URL=http://127.0.0.1:54321
 VITE_SUPABASE_ANON_KEY=<local-anon-key>
 ```
+
+Nếu repo root `.env` đã có `SUPABASE_URL` và `SUPABASE_ANON_KEY`, Vite sẽ map riêng hai biến public này cho frontend. Không đưa `SUPABASE_SERVICE_ROLE_KEY` vào frontend/Vercel client env.
+
+## Auth Và Phân Quyền
+
+- Tắt public signup trong Supabase Auth; tài khoản được tạo từ màn `Người dùng`.
+- `admin`: full quyền, có thể quản lý manager/staff nhưng app không tạo hoặc reset admin.
+- `manager`: full quyền, có thể tạo/cập nhật/reset mật khẩu manager và staff.
+- `staff`: quyền theo JSON từng module/action; mặc định quản lý đơn hàng, xem kho, xem đơn vị giao hàng và sản phẩm.
+- Người dùng tự cập nhật hồ sơ tại `Hồ sơ cá nhân` bằng nút avatar góc phải header.
 
 ## Tài Liệu
 

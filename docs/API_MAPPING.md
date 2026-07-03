@@ -19,10 +19,22 @@ Tất cả API nghiệp vụ cũ dùng `ApiResponse`; rebuild giữ wrapper này
 | `GET/POST/PUT/DELETE /api/v1/shipping-providers` | Provider + shipper CRUD, duplicate/delete guard | `services/shipping.ts` |
 | `GET /api/v1/statistics/business-summary` | Business summary, daily stats, category revenue | `services/statistics.ts` |
 | `GET/POST/PUT/DELETE /api/v1/sales` | Legacy sale record CRUD and estimated revenue | `services/sales.ts` |
+| `GET /api/v1/me` | Current user profile, role, date of birth, permissions | `services/users.ts` |
+| `PUT /api/v1/me` | Update current user's full name and date of birth | `services/users.ts` |
+| `GET /api/v1/users` | Admin/manager user list, managers cannot see admins | `services/users.ts` |
+| `POST /api/v1/users` | Internal user creation via Supabase Admin API | `services/users.ts` |
+| `PUT /api/v1/users/{id}` | Update manager/staff profile, role, and permissions | `services/users.ts` |
+| `POST /api/v1/users/{id}/reset-password` | Admin/manager password reset for manager/staff | `services/users.ts` |
 
 ## Authorization
 
-`/health` stays unauthenticated. Business APIs under `/api/v1/*` require a Supabase access token; the Edge Function validates JWT and role before calling service handlers.
+`/health` stays unauthenticated. Business APIs under `/api/v1/*` require a Supabase access token; the Edge Function validates JWT, loads `user_profiles`, and enforces module/action permissions before calling service handlers.
+
+Roles:
+
+- `admin`: full app permissions; cannot create/update/reset another admin through the app.
+- `manager`: full app permissions; can manage manager and staff users.
+- `staff`: permission JSON controls module/action access; default grants order management and read access to catalog, inventory, and shipping.
 
 ## Response Format
 

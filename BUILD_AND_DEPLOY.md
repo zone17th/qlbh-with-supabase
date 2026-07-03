@@ -58,7 +58,9 @@ supabase link --project-ref <project-ref>
 supabase db push
 ```
 
-Auth phải được bật trên Supabase project. Migration tạo `user_profiles`, role `admin`/`staff`, signup trigger mặc định `admin`, và RLS authenticated-only cho business tables.
+Auth phải được bật trên Supabase project. Migration tạo `user_profiles`, role `admin`/`manager`/`staff`, profile fields, staff permissions JSONB, và RLS authenticated-only cho business tables.
+
+Trong Supabase Dashboard, vào Authentication -> Providers -> Email và tắt `Allow new users to sign up`. App không dùng public signup; admin/manager tạo user từ màn `Người dùng`.
 
 ## Seed Data
 
@@ -116,24 +118,28 @@ Output nằm ở `frontend/dist`.
 3. Build Command: `npm run build`.
 4. Output Directory: `dist`.
 5. Thêm env `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+6. Không thêm `SUPABASE_SERVICE_ROLE_KEY` vào Vercel client env.
 
 ## Test Sau Deploy
 
 1. Mở `/dashboard`, chưa đăng nhập thì redirect sang `/login`.
-2. Đăng ký hoặc đăng nhập; user mới mặc định role `admin`.
-3. Kiểm tra API summary không lỗi.
-4. Tạo danh mục.
-5. Tạo sản phẩm có ít nhất một phân loại.
-6. Nhập kho.
-7. Tạo đơn `ONLINE`, chuyển `PACKAGED -> SHIPPING -> SHIPPED`.
-8. Tạo đơn `IN_STORE`, kiểm tra status `PAYMENT_PENDING`, sau đó `COMPLETED`.
-9. Hủy đơn `IN_STORE` và chọn hoàn kho.
-10. Logout, gọi business API không có token và kiểm tra `401`.
+2. Đăng nhập bằng tài khoản admin đã tạo thủ công.
+3. Admin tạo manager.
+4. Manager tạo staff và chỉ gán quyền mặc định cần thiết.
+5. Staff không mở được `Tổng quan` hoặc `Người dùng`.
+6. Staff quản lý được đơn hàng, xem kho và xem đơn vị giao hàng.
+7. Manager reset mật khẩu staff.
+8. User mở `Hồ sơ cá nhân` từ avatar góc phải header.
+9. Header navigation hiển thị ngang trên desktop và menu gọn trên mobile/tablet.
+10. Tạo đơn `ONLINE`, chuyển `PACKAGED -> SHIPPING -> SHIPPED`.
+11. Tạo đơn `IN_STORE`, kiểm tra status `PAYMENT_PENDING`, sau đó `COMPLETED`.
+12. Đăng xuất, gọi business API không có token và kiểm tra `401`.
 
 ## Troubleshooting
 
 - `Missing SUPABASE_SERVICE_ROLE_KEY`: kiểm tra function có chạy qua Supabase Edge Runtime không; đây là reserved variable do Supabase tự inject, không set bằng `supabase secrets set`.
 - Frontend báo `Failed to fetch`: kiểm tra `VITE_API_BASE_URL` và CORS.
+- Frontend trắng màn với `Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY`: thêm `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` hoặc dùng root `.env` có `SUPABASE_URL`/`SUPABASE_ANON_KEY`; không dùng service role key ở frontend.
 - `relation does not exist`: chưa chạy migration hoặc chưa link đúng project.
 - `permission denied`: kiểm tra Supabase Auth đã bật, migration auth/RLS đã chạy, và request gửi `Authorization: Bearer <access-token>`.
 - `ONLINE SHIPPED -> COMPLETED` bị từ chối: đây là behavior đúng theo backend source, `SHIPPED` là terminal cho `ONLINE`.
