@@ -31,7 +31,7 @@ export interface AppRoute {
 }
 
 export const routes: AppRoute[] = [
-  { path: "/dashboard", label: "Dashboard", icon: BarChart3, element: DashboardPage, module: "statistics", action: "read" },
+  { path: "/dashboard", label: "Tổng quan", icon: BarChart3, element: DashboardPage, module: "statistics", action: "read" },
   { path: "/sales", label: "Sản phẩm", icon: PackageSearch, element: CatalogPage, module: "catalog", action: "read" },
   { path: "/inventory", label: "Kho", icon: Boxes, element: InventoryPage, module: "inventory", action: "read" },
   { path: "/orders", label: "Đơn hàng", icon: ShoppingCart, element: OrdersPage, module: "orders", action: "read" },

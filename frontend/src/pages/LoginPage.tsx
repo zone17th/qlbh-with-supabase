@@ -29,7 +29,7 @@ export function LoginPage() {
     try {
       await login(email, password);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Dang nhap that bai");
+      setError(caught instanceof Error ? caught.message : "Đăng nhập thất bại");
     } finally {
       setIsSubmitting(false);
     }
@@ -48,7 +48,7 @@ export function LoginPage() {
         <div className="flex items-center gap-3">
           <LogoIcon className="shrink-0 drop-shadow-md" size={40} />
           <div>
-            <h1 className="text-xl font-bold leading-tight">Dang nhap</h1>
+            <h1 className="text-xl font-bold leading-tight">Đăng nhập</h1>
             <p className="text-sm text-muted">MiniSello</p>
           </div>
         </div>
@@ -72,7 +72,7 @@ export function LoginPage() {
         </label>
 
         <label className="block text-sm font-medium text-ink/80">
-          Mat khau
+          Mật khẩu
           <input
             autoComplete="current-password"
             className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
@@ -89,7 +89,7 @@ export function LoginPage() {
           type="submit"
         >
           <LogIn size={18} />
-          Dang nhap
+          Đăng nhập
         </button>
 
         <p className="text-center text-sm text-muted">

@@ -143,7 +143,7 @@ export function DashboardPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">
-            Dashboard
+            Tổng quan
           </h1>
           <p className="mt-1 text-xs md:text-sm text-muted">
             Tổng quan kinh doanh — cập nhật theo thời gian thực
