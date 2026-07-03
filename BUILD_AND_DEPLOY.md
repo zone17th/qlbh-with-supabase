@@ -60,7 +60,7 @@ supabase db push
 
 Auth phải được bật trên Supabase project. Migration tạo `user_profiles`, role `admin`/`manager`/`staff`, profile fields, staff permissions JSONB, và RLS authenticated-only cho business tables.
 
-Trong Supabase Dashboard, vào Authentication -> Providers -> Email và tắt `Allow new users to sign up`. App không dùng public signup; admin/manager tạo user từ màn `Người dùng`.
+Trong Supabase Dashboard, vào Authentication -> Providers -> Email và tắt `Allow new users to sign up`. App không dùng public signup; admin/manager tạo user từ màn `Người dùng`. Nếu một Auth signup ngoài ý muốn vẫn lọt qua, trigger chỉ tạo profile `staff` không quyền.
 
 ## Seed Data
 
@@ -140,6 +140,7 @@ Output nằm ở `frontend/dist`.
 - `Missing SUPABASE_SERVICE_ROLE_KEY`: kiểm tra function có chạy qua Supabase Edge Runtime không; đây là reserved variable do Supabase tự inject, không set bằng `supabase secrets set`.
 - Frontend báo `Failed to fetch`: kiểm tra `VITE_API_BASE_URL` và CORS.
 - Frontend trắng màn với `Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY`: thêm `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` hoặc dùng root `.env` có `SUPABASE_URL`/`SUPABASE_ANON_KEY`; không dùng service role key ở frontend.
+- Direct REST/PostgREST bằng anon/authenticated key bị chặn cho business tables; dùng Edge Function `/api/v1/*` để enforce phân quyền.
 - `relation does not exist`: chưa chạy migration hoặc chưa link đúng project.
 - `permission denied`: kiểm tra Supabase Auth đã bật, migration auth/RLS đã chạy, và request gửi `Authorization: Bearer <access-token>`.
 - `ONLINE SHIPPED -> COMPLETED` bị từ chối: đây là behavior đúng theo backend source, `SHIPPED` là terminal cho `ONLINE`.

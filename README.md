@@ -72,7 +72,8 @@ Nếu repo root `.env` đã có `SUPABASE_URL` và `SUPABASE_ANON_KEY`, Vite s�
 - Tắt public signup trong Supabase Auth; tài khoản được tạo từ màn `Người dùng`.
 - `admin`: full quyền, có thể quản lý manager/staff nhưng app không tạo hoặc reset admin.
 - `manager`: full quyền, có thể tạo/cập nhật/reset mật khẩu manager và staff.
-- `staff`: quyền theo JSON từng module/action; mặc định quản lý đơn hàng, xem kho, xem đơn vị giao hàng và sản phẩm.
+- `staff`: quyền theo JSON từng module/action; tài khoản staff tạo từ màn `Người dùng` được gán mặc định quyền quản lý đơn hàng, xem kho, xem đơn vị giao hàng và sản phẩm.
+- Business data không được truy cập trực tiếp bằng Supabase anon/authenticated client; frontend đi qua Edge Function để enforce permission.
 - Người dùng tự cập nhật hồ sơ tại `Hồ sơ cá nhân` bằng nút avatar góc phải header.
 
 ## Tài Liệu

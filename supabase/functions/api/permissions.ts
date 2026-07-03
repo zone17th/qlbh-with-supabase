@@ -70,10 +70,7 @@ export function hasPermission(
 ): boolean {
   if (auth.role === "admin" || auth.role === "manager") return true;
 
-  const permissions = Object.keys(auth.permissions).length
-    ? auth.permissions
-    : DEFAULT_STAFF_PERMISSIONS;
-  return permissions[module]?.includes(action) ?? false;
+  return auth.permissions[module]?.includes(action) ?? false;
 }
 
 export function canManageTargetRole(

@@ -28,8 +28,14 @@ Deno.test("admin and manager have all business permissions", () => {
   assert(hasPermission(auth("manager"), "inventory", "export"));
 });
 
-Deno.test("default staff can manage orders and read catalog inventory shipping", () => {
+Deno.test("empty staff permissions do not grant business access", () => {
   const staff = auth("staff", {});
+  assertEquals(hasPermission(staff, "orders", "create"), false);
+  assertEquals(hasPermission(staff, "catalog", "read"), false);
+});
+
+Deno.test("materialized default staff can manage orders and read catalog inventory shipping", () => {
+  const staff = auth("staff", DEFAULT_STAFF_PERMISSIONS);
   assert(hasPermission(staff, "orders", "create"));
   assert(hasPermission(staff, "orders", "update_status"));
   assert(hasPermission(staff, "catalog", "read"));

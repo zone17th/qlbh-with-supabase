@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canManageUsers, hasPermission, type UserProfile } from "./permissions";
+import { canManageUsers, DEFAULT_STAFF_PERMISSIONS, hasPermission, type UserProfile } from "./permissions";
 
 function profile(overrides: Partial<UserProfile>): UserProfile {
   return {
@@ -28,8 +28,15 @@ describe("permissions", () => {
     expect(hasPermission(staff, "statistics", "read")).toBe(false);
   });
 
-  it("allows default staff grants", () => {
+  it("does not allow empty staff permissions", () => {
     const staff = profile({ role: "staff", permissions: {} });
+
+    expect(hasPermission(staff, "catalog", "read")).toBe(false);
+    expect(hasPermission(staff, "orders", "create")).toBe(false);
+  });
+
+  it("allows materialized default staff grants", () => {
+    const staff = profile({ role: "staff", permissions: DEFAULT_STAFF_PERMISSIONS });
 
     expect(hasPermission(staff, "catalog", "read")).toBe(true);
     expect(hasPermission(staff, "orders", "read")).toBe(true);

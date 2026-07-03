@@ -8,7 +8,8 @@ vi.mock("../services/userService", () => ({
   userService: {},
 }));
 
-import { BUSINESS_PERMISSION_OPTIONS, canSelectRole } from "./UsersPage";
+import { DEFAULT_USER_FORM, BUSINESS_PERMISSION_OPTIONS, canSelectRole } from "./UsersPage";
+import { DEFAULT_STAFF_PERMISSIONS } from "../shared/auth/permissions";
 
 describe("canSelectRole", () => {
   it("does not allow anyone to select admin", () => {
@@ -60,5 +61,12 @@ describe("BUSINESS_PERMISSION_OPTIONS", () => {
     expect(BUSINESS_PERMISSION_OPTIONS).not.toContainEqual(
       expect.objectContaining({ module: "statistics", action: "export" }),
     );
+  });
+});
+
+describe("DEFAULT_USER_FORM", () => {
+  it("starts staff creation with materialized default permissions", () => {
+    expect(DEFAULT_USER_FORM.role).toBe("staff");
+    expect(DEFAULT_USER_FORM.permissions).toEqual(DEFAULT_STAFF_PERMISSIONS);
   });
 });

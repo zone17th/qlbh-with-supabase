@@ -10,6 +10,7 @@ import {
 } from "../http.ts";
 import {
   canManageTargetRole,
+  DEFAULT_STAFF_PERMISSIONS,
   hasPermission,
   normalizePermissions,
   type PermissionAction,
@@ -171,17 +172,18 @@ export function buildCreateUserInput(body: PlainBody): CreateUserInput {
   const email = validateEmail(body.email);
   const password = validatePassword(body.password);
   const role = validateManagedRole(body.role);
+  const permissions = hasOwn(body, "permissions")
+    ? validateRequestPermissions(role, body.permissions, false)
+    : role === "staff"
+    ? DEFAULT_STAFF_PERMISSIONS
+    : {};
   return {
     email,
     password,
     role,
     fullName: validateFullName(body.fullName),
     dateOfBirth: validateDateOfBirth(body.dateOfBirth),
-    permissions: validateRequestPermissions(
-      role,
-      body.permissions,
-      !hasOwn(body, "permissions"),
-    ),
+    permissions,
   };
 }
 

@@ -18,6 +18,7 @@ port = 54323
 
 [auth]
 enabled = true
+enable_signup = false
 site_url = "http://localhost:5173"
 additional_redirect_urls = ["http://localhost:5173"]
 jwt_expiry = 3600

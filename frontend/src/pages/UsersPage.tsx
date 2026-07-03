@@ -2,7 +2,7 @@ import { KeyRound, RefreshCw, Save, ShieldCheck, UserPlus, Users } from "lucide-
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { userService } from "../services/userService";
-import { canManageUsers, type AppRole, type PermissionAction, type PermissionModule, type PermissionSet, type UserProfile } from "../shared/auth/permissions";
+import { canManageUsers, DEFAULT_STAFF_PERMISSIONS, type AppRole, type PermissionAction, type PermissionModule, type PermissionSet, type UserProfile } from "../shared/auth/permissions";
 import { useAuth } from "../shared/auth/useAuth";
 
 type AssignableRole = Extract<AppRole, "manager" | "staff">;
@@ -56,13 +56,13 @@ const roleLabels: Record<AppRole, string> = {
   staff: "Nhân viên",
 };
 
-const emptyForm: UserForm = {
+export const DEFAULT_USER_FORM: UserForm = {
   email: "",
   password: "",
   fullName: "",
   dateOfBirth: "",
   role: "staff",
-  permissions: {},
+  permissions: DEFAULT_STAFF_PERMISSIONS,
 };
 
 export function canSelectRole(actorRole: AppRole, targetRole: AppRole): boolean {
@@ -73,8 +73,8 @@ export function UsersPage() {
   const { profile } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [selectedUserId, setSelectedUserId] = useState("");
-  const [createForm, setCreateForm] = useState<UserForm>(emptyForm);
-  const [editForm, setEditForm] = useState<UserForm>(emptyForm);
+  const [createForm, setCreateForm] = useState<UserForm>(DEFAULT_USER_FORM);
+  const [editForm, setEditForm] = useState<UserForm>(DEFAULT_USER_FORM);
   const [resetPassword, setResetPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -92,7 +92,7 @@ export function UsersPage() {
 
   useEffect(() => {
     if (!selectedUser) {
-      setEditForm(emptyForm);
+      setEditForm(DEFAULT_USER_FORM);
       return;
     }
     setEditForm({
@@ -123,7 +123,7 @@ export function UsersPage() {
     setMessage(null);
     try {
       await userService.create(toUserInput(createForm, true));
-      setCreateForm(emptyForm);
+      setCreateForm(DEFAULT_USER_FORM);
       await loadUsers();
       setMessage({ tone: "success", text: "Đã tạo người dùng." });
     } catch (caught) {

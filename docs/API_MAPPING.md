@@ -34,7 +34,9 @@ Roles:
 
 - `admin`: full app permissions; cannot create/update/reset another admin through the app.
 - `manager`: full app permissions; can manage manager and staff users.
-- `staff`: permission JSON controls module/action access; default grants order management and read access to catalog, inventory, and shipping.
+- `staff`: permission JSON controls module/action access; internal staff creation defaults to order management and read access to catalog, inventory, and shipping.
+
+Direct Supabase REST/PostgREST access to business tables is revoked for `anon` and `authenticated`; clients must use the Edge Function API.
 
 ## Response Format
 

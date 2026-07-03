@@ -46,10 +46,7 @@ export function hasPermission(
   if (!profile) return false;
   if (profile.role === "admin" || profile.role === "manager") return true;
 
-  const permissions = Object.keys(profile.permissions).length
-    ? profile.permissions
-    : DEFAULT_STAFF_PERMISSIONS;
-  return permissions[module]?.includes(action) ?? false;
+  return profile.permissions[module]?.includes(action) ?? false;
 }
 
 export function canManageUsers(profile: UserProfile | null): boolean {

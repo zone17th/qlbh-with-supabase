@@ -7,7 +7,7 @@ vi.mock("../pages/OrdersPage", () => ({ OrdersPage: () => null }));
 vi.mock("../pages/ShippingProvidersPage", () => ({ ShippingProvidersPage: () => null }));
 vi.mock("../pages/UsersPage", () => ({ UsersPage: () => null }));
 
-import type { UserProfile } from "../shared/auth/permissions";
+import { DEFAULT_STAFF_PERMISSIONS, type UserProfile } from "../shared/auth/permissions";
 import { canAccessPath, getAllowedPath, getFirstAllowedPath, getVisibleRoutes } from "./routes";
 
 function profile(role: UserProfile["role"], permissions: UserProfile["permissions"] = {}): UserProfile {
@@ -23,7 +23,7 @@ function profile(role: UserProfile["role"], permissions: UserProfile["permission
 
 describe("route permissions", () => {
   it("routes default staff to the first readable business page", () => {
-    const staff = profile("staff");
+    const staff = profile("staff", DEFAULT_STAFF_PERMISSIONS);
 
     expect(getFirstAllowedPath(staff)).toBe("/sales");
     expect(getVisibleRoutes(staff).map((route) => route.path)).not.toContain("/dashboard");
@@ -31,7 +31,7 @@ describe("route permissions", () => {
   });
 
   it("checks direct path access and falls back when a path is blocked", () => {
-    const staff = profile("staff");
+    const staff = profile("staff", DEFAULT_STAFF_PERMISSIONS);
 
     expect(canAccessPath(staff, "/dashboard")).toBe(false);
     expect(canAccessPath(staff, "/users")).toBe(false);

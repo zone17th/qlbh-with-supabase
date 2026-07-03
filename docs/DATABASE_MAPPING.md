@@ -25,12 +25,13 @@
 ## Auth And RLS
 
 - `user_profiles` maps Supabase Auth users to app roles, profile fields, and JSONB permissions.
-- Public signup is disabled for production. Internal create-user flow creates manager/staff accounts; trigger defaults any unexpected signup to `staff`.
-- Business tables have authenticated-only RLS policies; the Edge Function also validates JWT before service-role business queries.
+- Public signup is disabled for production. Internal create-user flow creates manager/staff accounts; trigger defaults any unexpected signup to `staff` without business permissions.
+- Business tables have RLS enabled and direct `anon`/`authenticated` grants revoked; the Edge Function validates JWT and uses the service role for permission-gated business queries.
 
 ## Files
 
 - Schema: `supabase/migrations/202604280001_initial_schema.sql`.
 - Auth/RLS: `supabase/migrations/202607020001_auth_rls.sql`.
 - Role/profile permissions: `supabase/migrations/202607020002_role_permissions_profiles.sql`.
+- Business-table lockdown: `supabase/migrations/202607020003_lockdown_auth_surface.sql`.
 - Seed: `supabase/seed.sql`.

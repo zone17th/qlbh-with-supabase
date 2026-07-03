@@ -25,6 +25,7 @@
 | Business API authorization requires Supabase Auth token and module/action permission from `admin`/`manager`/`staff` profile | `supabase/functions/api/auth.ts`, `supabase/functions/api/permissions.ts`, `supabase/functions/api/index.ts`, `supabase/migrations/202607020001_auth_rls.sql`, `supabase/migrations/202607020002_role_permissions_profiles.sql` |
 | User accounts are created internally; admin/manager can reset manager/staff passwords; app cannot create/manage admin accounts | `supabase/functions/api/services/users.ts`, `frontend/src/pages/UsersPage.tsx` |
 | Staff default permission allows order management and read access to catalog, inventory, shipping; custom JSON permissions can narrow/expand staff modules | `supabase/functions/api/permissions.ts`, `frontend/src/shared/auth/permissions.ts` |
+| Direct Supabase table access is blocked for business data; Edge Function is the permission boundary | `supabase/migrations/202607020003_lockdown_auth_surface.sql` |
 
 ## Notes
 
