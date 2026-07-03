@@ -66,8 +66,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void applySession(data.session);
     });
 
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      if (
+        event === "USER_UPDATED" &&
+        nextSession &&
+        sessionRef.current?.user.id === nextSession.user.id
+      ) {
+        setCurrentSession(nextSession);
+        return;
+      }
       void applySession(nextSession);
     });
 
@@ -75,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       data.subscription.unsubscribe();
     };
-  }, [applySession]);
+  }, [applySession, setCurrentSession]);
 
   const refreshProfile = useCallback(async () => {
     if (!session) {

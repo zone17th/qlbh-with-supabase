@@ -16,6 +16,12 @@ const roleLabels = {
   staff: "Nhân viên",
 };
 
+function localDateInputValue(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 export function calculateAge(dateOfBirth: string | null, today = new Date()): number | null {
   if (!dateOfBirth) return null;
 
@@ -150,7 +156,7 @@ export function ProfilePage() {
                 Ngày sinh
                 <input
                   className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
-                  max={new Date().toISOString().slice(0, 10)}
+                  max={localDateInputValue(new Date())}
                   onChange={(event) => setDateOfBirth(event.target.value)}
                   type="date"
                   value={dateOfBirth}
@@ -262,5 +268,12 @@ function MessageBox({
       ? "border-emerald-200 bg-emerald-50 text-emerald-700"
       : "border-red-200 bg-red-50 text-red-700";
 
-  return <p className={`rounded-lg border px-3 py-2 text-sm ${classes}`}>{children}</p>;
+  return (
+    <p
+      className={`rounded-lg border px-3 py-2 text-sm ${classes}`}
+      role={tone === "success" ? "status" : "alert"}
+    >
+      {children}
+    </p>
+  );
 }

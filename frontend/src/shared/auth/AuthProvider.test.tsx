@@ -167,6 +167,27 @@ describe("AuthProvider", () => {
     expect(screen.getByTestId("profile-email")).toHaveTextContent("none");
   });
 
+  it("keeps profile loaded when Supabase emits USER_UPDATED for the same user", async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com"));
+    expect(userServiceMocks.me).toHaveBeenCalledTimes(1);
+
+    const callback = authMocks.onAuthStateChange.mock.calls[0][0];
+    await act(async () => {
+      callback("USER_UPDATED", makeSession("updated@example.com"));
+    });
+
+    expect(screen.getByTestId("loading")).toHaveTextContent("false");
+    expect(screen.getByTestId("email")).toHaveTextContent("updated@example.com");
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com");
+    expect(userServiceMocks.me).toHaveBeenCalledTimes(1);
+  });
+
   it("calls Supabase login, register, and logout", async () => {
     const user = userEvent.setup();
     render(
