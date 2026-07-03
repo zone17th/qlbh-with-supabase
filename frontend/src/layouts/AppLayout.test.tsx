@@ -70,4 +70,17 @@ describe("AppLayout", () => {
       "/shipping-providers",
     );
   });
+
+  it("keeps compact navigation below the xl breakpoint", () => {
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <AppLayout activePath="/dashboard">
+          <div>Page content</div>
+        </AppLayout>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("navigation", { name: "Điều hướng chính" })).toHaveClass("hidden", "xl:flex");
+    expect(screen.getByRole("button", { name: "Mở menu điều hướng" })).toHaveClass("xl:hidden");
+  });
 });

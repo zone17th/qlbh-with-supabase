@@ -47,7 +47,7 @@ export function AppLayout({ activePath, children }: Props) {
             </div>
           </Link>
 
-          <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-1 ml-3 min-w-0 flex-1">
+          <nav aria-label="Điều hướng chính" className="hidden xl:flex items-center gap-1 ml-3 min-w-0 flex-1">
             {visibleRoutes.map((route) => {
               const Icon = route.icon;
               const isActive = currentPath === route.path;
@@ -101,7 +101,7 @@ export function AppLayout({ activePath, children }: Props) {
             <button
               aria-expanded={isMenuOpen}
               aria-label={isMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
-              className="lg:hidden p-2 text-muted hover:text-ink hover:bg-canvas rounded-full transition-colors"
+              className="xl:hidden p-2 text-muted hover:text-ink hover:bg-canvas rounded-full transition-colors"
               onClick={() => setIsMenuOpen((value) => !value)}
               type="button"
             >
@@ -113,7 +113,7 @@ export function AppLayout({ activePath, children }: Props) {
         {isMenuOpen && (
           <nav
             aria-label="Điều hướng di động"
-            className="lg:hidden border-t border-divider bg-white shadow-lg px-3 py-3 space-y-1 max-h-[calc(100vh-72px)] overflow-y-auto"
+            className="xl:hidden border-t border-divider bg-white shadow-lg px-3 py-3 space-y-1 max-h-[calc(100vh-72px)] overflow-y-auto"
           >
             {visibleRoutes.map((route) => {
               const Icon = route.icon;
