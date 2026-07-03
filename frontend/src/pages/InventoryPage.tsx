@@ -32,6 +32,8 @@ export function InventoryPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [summary, setSummary] = useState<InventorySummary[]>([]);
   const [transactions, setTransactions] = useState<InventoryTransaction[]>([]);
+  const [summaryPage, setSummaryPage] = useState(0);
+  const [summaryTotalPages, setSummaryTotalPages] = useState(0);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
@@ -114,14 +116,15 @@ export function InventoryPage() {
     setSummaryLoading(true);
     try {
       const result = await inventoryService.summary({
-        page: 0,
-        size: 5000,
+        page: reset ? 0 : summaryPage,
+        size: 20,
         productId: reset ? undefined : (sumProductId ? Number(sumProductId) : undefined),
         variantName: reset ? undefined : sumVariantName || undefined,
         hasRemainingStock: reset ? undefined : sumHasStock || undefined,
         hasAvailable: reset ? undefined : sumHasAvailable || undefined,
       });
       setSummary(result.items);
+      setSummaryTotalPages(result.totalPages);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -152,8 +155,12 @@ export function InventoryPage() {
 
   useEffect(() => {
     void loadProducts();
-    void loadSummary();
   }, []);
+
+  useEffect(() => {
+    void loadSummary();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryPage]);
 
   useEffect(() => {
     void loadTransactions();
@@ -190,7 +197,7 @@ export function InventoryPage() {
       await inventoryService.importStock(importForm);
       setImportForm(emptyImport);
       setHasSubmittedImport(false);
-      void loadSummary();
+      if (summaryPage === 0) void loadSummary(); else setSummaryPage(0);
       if (page === 0) void loadTransactions(); else setPage(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -212,7 +219,7 @@ export function InventoryPage() {
       await inventoryService.exportStock(exportForm);
       setExportForm(emptyExport);
       setHasSubmittedExport(false);
-      void loadSummary();
+      if (summaryPage === 0) void loadSummary(); else setSummaryPage(0);
       if (page === 0) void loadTransactions(); else setPage(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -225,7 +232,7 @@ export function InventoryPage() {
     if (!window.confirm("Xóa giao dịch kho này?")) return;
     try {
       await inventoryService.deleteTransaction(id);
-      void loadSummary();
+      if (summaryPage === 0) void loadSummary(); else setSummaryPage(0);
       if (page === 0) void loadTransactions(); else setPage(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -233,7 +240,8 @@ export function InventoryPage() {
   }
 
   function handleSearchSummary() {
-    void loadSummary();
+    if (summaryPage === 0) void loadSummary();
+    else setSummaryPage(0);
   }
 
   function handleResetSummary() {
@@ -242,7 +250,8 @@ export function InventoryPage() {
     setSumHasStock(false);
     setSumHasAvailable(false);
     setError(null);
-    void loadSummary(true);
+    if (summaryPage === 0) void loadSummary(true);
+    else setSummaryPage(0);
   }
 
   function handleSearchTx() {
@@ -553,6 +562,7 @@ export function InventoryPage() {
                 </div>
               </>
             )}
+            {summary.length > 0 && <Pagination page={summaryPage} totalPages={summaryTotalPages} onChange={setSummaryPage} />}
           </div>
         </DataState>
       </div>

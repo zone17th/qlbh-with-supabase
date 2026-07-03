@@ -1,4 +1,4 @@
-import { Trash2, Search, Save, RefreshCw, Plus, Pencil } from "lucide-react";
+import { Trash2, Search, Save, RefreshCw, Plus, Pencil, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DataState } from "../components/DataState";
 import { Pagination } from "../components/Pagination";
@@ -21,6 +21,7 @@ export function ShippingProvidersPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   function validate() {
     let schema: Record<string, any> = {
@@ -72,6 +73,7 @@ export function ShippingProvidersPage() {
       else await shippingService.create(form);
       setForm(emptyForm);
       setHasSubmitted(false);
+      setIsFormOpen(false);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -100,6 +102,20 @@ export function ShippingProvidersPage() {
         shipperPhone: shipper.shipperPhone,
       })),
     });
+    setHasSubmitted(false);
+    setIsFormOpen(true);
+  }
+
+  function openCreate() {
+    setForm(emptyForm);
+    setHasSubmitted(false);
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setForm(emptyForm);
+    setHasSubmitted(false);
+    setIsFormOpen(false);
   }
 
   return (
@@ -113,8 +129,8 @@ export function ShippingProvidersPage() {
 
       {/* Search */}
       <div className="bg-white rounded-lg shadow-soft-md p-4 md:p-5">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-          <div className="flex flex-col md:col-span-2">
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_auto] gap-3 items-end">
+          <div className="flex flex-col">
             <label className="text-sm font-medium text-ink/80 mb-1">Tìm kiếm</label>
             <input
               value={keyword}
@@ -127,6 +143,9 @@ export function ShippingProvidersPage() {
           <button onClick={() => void load()} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap">
             <Search size={16} /> Tìm kiếm
           </button>
+          <button onClick={openCreate} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-ink text-white rounded-lg font-bold text-sm hover:bg-ink/90 transition-all whitespace-nowrap" type="button">
+            <Plus size={16} /> Tạo đơn vị
+          </button>
         </div>
       </div>
 
@@ -134,12 +153,19 @@ export function ShippingProvidersPage() {
       {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}
 
       <DataState loading={loading} error={null} empty={false}>
-        <div className="grid grid-cols-1 xl:grid-cols-[0.9fr_1.4fr] gap-6">
+        <div className="space-y-4">
           {/* Form */}
-          <div className="bg-white rounded-2xl shadow-soft-md border border-divider p-6 min-w-0">
-            <div className="mb-6 pb-4 border-b border-divider">
-              <h2 className="text-xl font-semibold text-ink">{form.id ? "Cập nhật đơn vị giao hàng" : "Tạo đơn vị giao hàng mới"}</h2>
-              <p className="text-muted text-sm mt-1">Thông tin đơn vị giao hàng và shipper</p>
+          {isFormOpen && (
+          <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 p-0 backdrop-blur-sm md:items-center md:p-6">
+          <div aria-modal="true" className="w-full max-h-[92vh] overflow-y-auto rounded-t-2xl border border-divider bg-white p-5 shadow-soft-lg md:max-w-2xl md:rounded-2xl md:p-6" role="dialog">
+            <div className="mb-6 flex items-start justify-between gap-4 border-b border-divider pb-4">
+              <div>
+                <h2 className="text-xl font-semibold text-ink">{form.id ? "Cập nhật đơn vị giao hàng" : "Tạo đơn vị giao hàng mới"}</h2>
+                <p className="text-muted text-sm mt-1">Thông tin đơn vị giao hàng và shipper</p>
+              </div>
+              <button aria-label="Đóng form" className="rounded-full p-2 text-muted transition-colors hover:bg-canvas hover:text-ink" onClick={closeForm} type="button">
+                <X size={20} />
+              </button>
             </div>
             <div className="space-y-4">
               <div className="flex flex-col">
@@ -194,8 +220,10 @@ export function ShippingProvidersPage() {
                           {fieldErrors[`shipper_${index}_phone`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`shipper_${index}_phone`]}</div>}
                         </div>
                         <button
+                          aria-label="Xóa shipper"
                           className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200 shrink-0 mt-0.5"
                           onClick={() => setForm({ ...form, shippers: form.shippers.filter((_, i) => i !== index) })}
+                          type="button"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -215,6 +243,8 @@ export function ShippingProvidersPage() {
               </div>
             </div>
           </div>
+          </div>
+          )}
 
           {/* Table */}
           <div className="bg-white rounded-xl border border-divider overflow-hidden shadow-soft-sm min-w-0">
