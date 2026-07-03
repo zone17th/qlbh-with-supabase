@@ -7,6 +7,7 @@ import { OrdersPage } from "../pages/OrdersPage";
 import { ShippingProvidersPage } from "../pages/ShippingProvidersPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
+import { ProfilePage } from "../pages/ProfilePage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { RequireAuth } from "../shared/auth/RequireAuth";
 
@@ -72,6 +73,14 @@ export function AppRoutes() {
           </ProtectedPage>
         }
         path="/shipping-providers"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <ProfilePage />
+          </ProtectedPage>
+        }
+        path="/profile"
       />
       <Route
         element={
