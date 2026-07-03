@@ -1,0 +1,37 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../pages/DashboardPage", () => ({ DashboardPage: () => null }));
+vi.mock("../pages/CatalogPage", () => ({ CatalogPage: () => null }));
+vi.mock("../pages/InventoryPage", () => ({ InventoryPage: () => null }));
+vi.mock("../pages/OrdersPage", () => ({ OrdersPage: () => null }));
+vi.mock("../pages/ShippingProvidersPage", () => ({ ShippingProvidersPage: () => null }));
+vi.mock("../pages/UsersPage", () => ({ UsersPage: () => null }));
+
+import type { UserProfile } from "../shared/auth/permissions";
+import { getFirstAllowedPath, getVisibleRoutes } from "./routes";
+
+function profile(role: UserProfile["role"], permissions: UserProfile["permissions"] = {}): UserProfile {
+  return {
+    id: `${role}-1`,
+    email: `${role}@example.com`,
+    role,
+    full_name: null,
+    date_of_birth: null,
+    permissions,
+  };
+}
+
+describe("route permissions", () => {
+  it("routes default staff to the first readable business page", () => {
+    const staff = profile("staff");
+
+    expect(getFirstAllowedPath(staff)).toBe("/sales");
+    expect(getVisibleRoutes(staff).map((route) => route.path)).not.toContain("/dashboard");
+    expect(getVisibleRoutes(staff).map((route) => route.path)).not.toContain("/users");
+  });
+
+  it("routes admin and manager to dashboard first", () => {
+    expect(getFirstAllowedPath(profile("admin"))).toBe("/dashboard");
+    expect(getFirstAllowedPath(profile("manager"))).toBe("/dashboard");
+  });
+});

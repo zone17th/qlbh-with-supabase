@@ -1,8 +1,9 @@
 import { LogIn } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { LogoIcon } from "../components/LogoIcon";
+import { getFirstAllowedPath } from "../routes/routes";
 import { useAuth } from "../shared/auth/useAuth";
 
 type LoginLocationState = {
@@ -12,10 +13,9 @@ type LoginLocationState = {
 };
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, profile, user } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
-  const from = (location.state as LoginLocationState | null)?.from?.pathname ?? "/dashboard";
+  const from = (location.state as LoginLocationState | null)?.from?.pathname;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -28,12 +28,15 @@ export function LoginPage() {
 
     try {
       await login(email, password);
-      navigate(from, { replace: true });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Dang nhap that bai");
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (user) {
+    return <Navigate replace to={from ?? getFirstAllowedPath(profile)} />;
   }
 
   return (

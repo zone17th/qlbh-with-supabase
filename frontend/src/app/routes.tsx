@@ -10,7 +10,9 @@ import { LoginPage } from "../pages/LoginPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { UsersPage } from "../pages/UsersPage";
+import { getFirstAllowedPath } from "../routes/routes";
 import { RequireAuth } from "../shared/auth/RequireAuth";
+import { useAuth } from "../shared/auth/useAuth";
 
 function ProtectedPage({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -22,6 +24,12 @@ function ProtectedPage({ children }: { children: ReactNode }) {
   );
 }
 
+function FirstAllowedRedirect() {
+  const { profile } = useAuth();
+
+  return <Navigate replace to={getFirstAllowedPath(profile)} />;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -30,7 +38,7 @@ export function AppRoutes() {
       <Route
         element={
           <ProtectedPage>
-            <Navigate replace to="/dashboard" />
+            <FirstAllowedRedirect />
           </ProtectedPage>
         }
         path="/"
@@ -94,7 +102,7 @@ export function AppRoutes() {
       <Route
         element={
           <ProtectedPage>
-            <Navigate replace to="/dashboard" />
+            <FirstAllowedRedirect />
           </ProtectedPage>
         }
         path="*"

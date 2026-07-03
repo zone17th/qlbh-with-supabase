@@ -14,7 +14,12 @@ import { InventoryPage } from "../pages/InventoryPage";
 import { OrdersPage } from "../pages/OrdersPage";
 import { ShippingProvidersPage } from "../pages/ShippingProvidersPage";
 import { UsersPage } from "../pages/UsersPage";
-import type { PermissionAction, PermissionModule } from "../shared/auth/permissions";
+import {
+  hasPermission,
+  type PermissionAction,
+  type PermissionModule,
+  type UserProfile,
+} from "../shared/auth/permissions";
 
 export interface AppRoute {
   path: string;
@@ -33,3 +38,13 @@ export const routes: AppRoute[] = [
   { path: "/shipping-providers", label: "Đơn vị giao hàng", icon: Truck, element: ShippingProvidersPage, module: "shipping", action: "read" },
   { path: "/users", label: "Người dùng", icon: Users, element: UsersPage, module: "users", action: "read" },
 ];
+
+export function getVisibleRoutes(profile: UserProfile | null): AppRoute[] {
+  return routes.filter(
+    (route) => !route.module || !route.action || hasPermission(profile, route.module, route.action),
+  );
+}
+
+export function getFirstAllowedPath(profile: UserProfile | null): string {
+  return getVisibleRoutes(profile)[0]?.path ?? "/profile";
+}

@@ -1,10 +1,9 @@
 import { Bell, LogOut } from "lucide-react";
 import { type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { routes } from "../routes/routes";
+import { getVisibleRoutes } from "../routes/routes";
 import { LogoIcon } from "../components/LogoIcon";
 import { queryClient } from "../shared/api/query";
-import { hasPermission } from "../shared/auth/permissions";
 import { useAuth } from "../shared/auth/useAuth";
 
 interface Props {
@@ -18,9 +17,7 @@ export function AppLayout({ activePath, children }: Props) {
   const navigate = useNavigate();
   const { logout, profile, user } = useAuth();
   const currentPath = activePath || location.pathname;
-  const visibleRoutes = routes.filter(
-    (route) => !route.module || !route.action || hasPermission(profile, route.module, route.action),
-  );
+  const visibleRoutes = getVisibleRoutes(profile);
   const email = user?.email ?? "";
   const initials = email
     .split("@")[0]
