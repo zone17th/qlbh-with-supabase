@@ -6,8 +6,14 @@ import {
 Deno.env.set("SUPABASE_URL", "http://127.0.0.1:54321");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
-const { resolveManagedRole, validateDateOfBirth, validateFullName } =
-  await import("./users.ts");
+const {
+  buildCreateUserInput,
+  buildProfileUpdate,
+  requirePlainBody,
+  resolveManagedRole,
+  validateDateOfBirth,
+  validateFullName,
+} = await import("./users.ts");
 
 Deno.test("validateFullName trims blanks to null and rejects long names", () => {
   assertEquals(validateFullName("  Nguyễn Văn A  "), "Nguyễn Văn A");
@@ -42,5 +48,74 @@ Deno.test("resolveManagedRole keeps current role when role is omitted", () => {
     () => resolveManagedRole("staff", { role: "admin" }),
     Error,
     "Vai trò chỉ được là manager hoặc staff",
+  );
+});
+
+Deno.test("requirePlainBody rejects null, arrays, and primitives", () => {
+  assertEquals(requirePlainBody({ fullName: "A" }), { fullName: "A" });
+  assertThrows(
+    () => requirePlainBody(null),
+    Error,
+    "Thiếu dữ liệu request",
+  );
+  assertThrows(
+    () => requirePlainBody([]),
+    Error,
+    "Dữ liệu request không hợp lệ",
+  );
+  assertThrows(
+    () => requirePlainBody("nope"),
+    Error,
+    "Dữ liệu request không hợp lệ",
+  );
+});
+
+Deno.test("buildCreateUserInput normalizes local fields before auth creation", () => {
+  assertEquals(
+    buildCreateUserInput({
+      email: "  staff@example.com  ",
+      password: "secret1",
+      role: "staff",
+      fullName: "  Nguyễn Văn A  ",
+      dateOfBirth: "2000-02-29",
+      permissions: {
+        users: ["read"],
+        orders: ["read", "delete", "delete"],
+      },
+    }),
+    {
+      email: "staff@example.com",
+      password: "secret1",
+      role: "staff",
+      fullName: "Nguyễn Văn A",
+      dateOfBirth: "2000-02-29",
+      permissions: { orders: ["read", "delete"] },
+    },
+  );
+});
+
+Deno.test("buildProfileUpdate preserves omitted editable fields", () => {
+  assertEquals(
+    buildProfileUpdate({ fullName: "  A  " }, "staff"),
+    { full_name: "A" },
+  );
+  assertEquals(
+    buildProfileUpdate({ dateOfBirth: "" }, "staff"),
+    { date_of_birth: null },
+  );
+  assertEquals(
+    buildProfileUpdate(
+      { role: "manager", permissions: { users: ["read"] } },
+      "staff",
+    ),
+    {
+      role: "manager",
+      permissions: { users: ["read"] },
+    },
+  );
+  assertThrows(
+    () => buildProfileUpdate({ email: "new@example.com" }, "staff"),
+    Error,
+    "Không có trường hợp lệ để cập nhật",
   );
 });

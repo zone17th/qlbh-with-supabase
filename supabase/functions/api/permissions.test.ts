@@ -8,6 +8,7 @@ import {
   DEFAULT_STAFF_PERMISSIONS,
   hasPermission,
   isSelfProfileRequest,
+  isUuidSegment,
   normalizePermissions,
   permissionForRequest,
 } from "./permissions.ts";
@@ -91,6 +92,7 @@ Deno.test("permissionForRequest returns null for unknown subpaths", () => {
 });
 
 Deno.test("permissionForRequest maps user management endpoints", () => {
+  const userId = "123e4567-e89b-12d3-a456-426614174000";
   assertEquals(
     permissionForRequest("GET", ["api", "v1", "users"]),
     { module: "users", action: "read" },
@@ -100,7 +102,7 @@ Deno.test("permissionForRequest maps user management endpoints", () => {
     { module: "users", action: "create" },
   );
   assertEquals(
-    permissionForRequest("PUT", ["api", "v1", "users", "user-1"]),
+    permissionForRequest("PUT", ["api", "v1", "users", userId]),
     { module: "users", action: "update" },
   );
   assertEquals(
@@ -108,11 +110,18 @@ Deno.test("permissionForRequest maps user management endpoints", () => {
       "api",
       "v1",
       "users",
-      "user-1",
+      userId,
       "reset-password",
     ]),
     { module: "users", action: "reset_password" },
   );
+});
+
+Deno.test("isUuidSegment accepts UUID-shaped route ids only", () => {
+  assert(isUuidSegment("123e4567-e89b-12d3-a456-426614174000"));
+  assert(isUuidSegment("123E4567-E89B-12D3-A456-426614174000"));
+  assertEquals(isUuidSegment("user-1"), false);
+  assertEquals(isUuidSegment("123e4567-e89b-12d3-a456"), false);
 });
 
 Deno.test("isSelfProfileRequest allows only exact me read and update routes", () => {
@@ -171,6 +180,20 @@ Deno.test("permissionForRequest returns null for malformed business paths", () =
   );
   assertEquals(
     permissionForRequest("POST", ["api", "v1", "users", "user-1"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("PUT", ["api", "v1", "users", "not-a-uuid"]),
+    null,
+  );
+  assertEquals(
+    permissionForRequest("POST", [
+      "api",
+      "v1",
+      "users",
+      "not-a-uuid",
+      "reset-password",
+    ]),
     null,
   );
   assertEquals(

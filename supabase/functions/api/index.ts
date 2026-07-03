@@ -13,6 +13,7 @@ import { authenticateRequest, type AuthContext } from "./auth.ts";
 import {
   hasPermission,
   isSelfProfileRequest,
+  isUuidSegment,
   permissionForRequest,
 } from "./permissions.ts";
 import type { RouteContext } from "./types.ts";
@@ -113,13 +114,17 @@ async function route(ctx: RouteContext): Promise<Response> {
         await createUser(ctx.auth, await parseJsonBody(ctx.request)),
       );
     }
-    if (ctx.segments.length === 4 && userId && ctx.method === "PUT") {
+    if (
+      ctx.segments.length === 4 && isUuidSegment(userId) &&
+      ctx.method === "PUT"
+    ) {
       return ok(
         await updateUser(ctx.auth, userId, await parseJsonBody(ctx.request)),
       );
     }
     if (
-      ctx.segments.length === 5 && userId && userAction === "reset-password" &&
+      ctx.segments.length === 5 && isUuidSegment(userId) &&
+      userAction === "reset-password" &&
       ctx.method === "POST"
     ) {
       return ok(

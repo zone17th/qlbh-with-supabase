@@ -27,6 +27,17 @@ type UserProfileRow = {
   updated_at?: string | null;
 };
 
+type PlainBody = Record<string, unknown>;
+
+type CreateUserInput = {
+  email: string;
+  password: string;
+  role: AppRole;
+  fullName: string | null;
+  dateOfBirth: string | null;
+  permissions: PermissionSet;
+};
+
 function userDto(row: UserProfileRow) {
   return {
     id: row.id,
@@ -70,12 +81,29 @@ function validateManagedRole(value: unknown): AppRole {
   badRequest("Vai trò chỉ được là manager hoặc staff");
 }
 
+function hasOwn(body: PlainBody, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(body, key);
+}
+
+export function requirePlainBody(body: unknown): PlainBody {
+  if (body === null || body === undefined) {
+    badRequest("Thiếu dữ liệu request");
+  }
+  if (
+    typeof body !== "object" || Array.isArray(body) ||
+    Object.getPrototypeOf(body) !== Object.prototype
+  ) {
+    badRequest("Dữ liệu request không hợp lệ");
+  }
+  return body as PlainBody;
+}
+
 export function resolveManagedRole(
   existingRole: AppRole,
-  body: object,
+  body: PlainBody,
 ): AppRole {
-  return Object.prototype.hasOwnProperty.call(body, "role")
-    ? validateManagedRole((body as { role?: unknown }).role)
+  return hasOwn(body, "role")
+    ? validateManagedRole(body.role)
     : existingRole;
 }
 
@@ -115,6 +143,49 @@ export function validateDateOfBirth(value: unknown): string | null {
   return dateOfBirth;
 }
 
+export function buildCreateUserInput(body: PlainBody): CreateUserInput {
+  const email = validateEmail(body.email);
+  const password = validatePassword(body.password);
+  const role = validateManagedRole(body.role);
+  return {
+    email,
+    password,
+    role,
+    fullName: validateFullName(body.fullName),
+    dateOfBirth: validateDateOfBirth(body.dateOfBirth),
+    permissions: normalizePermissions(role, body.permissions),
+  };
+}
+
+export function buildProfileUpdate(
+  body: PlainBody,
+  existingRole: AppRole,
+  options: { allowRole?: boolean; allowPermissions?: boolean } = {
+    allowRole: true,
+    allowPermissions: true,
+  },
+): Partial<UserProfileRow> {
+  const update: Partial<UserProfileRow> = {};
+  const role = options.allowRole
+    ? resolveManagedRole(existingRole, body)
+    : existingRole;
+
+  if (options.allowRole && hasOwn(body, "role")) update.role = role;
+  if (hasOwn(body, "fullName")) {
+    update.full_name = validateFullName(body.fullName);
+  }
+  if (hasOwn(body, "dateOfBirth")) {
+    update.date_of_birth = validateDateOfBirth(body.dateOfBirth);
+  }
+  if (options.allowPermissions && hasOwn(body, "permissions")) {
+    update.permissions = normalizePermissions(role, body.permissions);
+  }
+  if (Object.keys(update).length === 0) {
+    badRequest("Không có trường hợp lệ để cập nhật");
+  }
+  return update;
+}
+
 async function loadProfile(id: string): Promise<UserProfileRow | null> {
   return await maybeOne<UserProfileRow>(
     db
@@ -140,15 +211,16 @@ export async function getMe(auth: AuthContext | null) {
 
 export async function updateMe(auth: AuthContext | null, body: any) {
   const actor = requireAuth(auth);
-  if (!body) badRequest("Thiếu dữ liệu request");
+  const input = requirePlainBody(body);
+  const update = buildProfileUpdate(input, actor.role, {
+    allowRole: false,
+    allowPermissions: false,
+  });
 
   const row = await unwrap<UserProfileRow>(
     db
       .from("user_profiles")
-      .update({
-        full_name: validateFullName(body.fullName),
-        date_of_birth: validateDateOfBirth(body.dateOfBirth),
-      })
+      .update(update)
       .eq("id", actor.userId)
       .select("id,email,role,full_name,date_of_birth,permissions")
       .single(),
@@ -172,11 +244,8 @@ export async function listUsers(auth: AuthContext | null) {
 
 export async function createUser(auth: AuthContext | null, body: any) {
   const actor = requireUserPermission(auth, "create");
-  if (!body) badRequest("Thiếu dữ liệu request");
-
-  const email = validateEmail(body.email);
-  const password = validatePassword(body.password);
-  const role = validateManagedRole(body.role);
+  const input = buildCreateUserInput(requirePlainBody(body));
+  const { email, password, role, fullName, dateOfBirth, permissions } = input;
   assertCanManage(actor, role);
 
   const { data, error } = await db.auth.admin.createUser({
@@ -188,21 +257,30 @@ export async function createUser(auth: AuthContext | null, body: any) {
     badRequest(error?.message ?? "Không thể tạo tài khoản");
   }
 
-  const row = await unwrap<UserProfileRow>(
-    db
-      .from("user_profiles")
-      .upsert({
-        id: data.user.id,
-        email,
-        role,
-        full_name: validateFullName(body.fullName),
-        date_of_birth: validateDateOfBirth(body.dateOfBirth),
-        permissions: normalizePermissions(role, body.permissions),
-      })
-      .select("id,email,role,full_name,date_of_birth,permissions")
-      .single(),
-  );
-  return userDto(row);
+  try {
+    const row = await unwrap<UserProfileRow>(
+      db
+        .from("user_profiles")
+        .upsert({
+          id: data.user.id,
+          email,
+          role,
+          full_name: fullName,
+          date_of_birth: dateOfBirth,
+          permissions,
+        })
+        .select("id,email,role,full_name,date_of_birth,permissions")
+        .single(),
+    );
+    return userDto(row);
+  } catch (error) {
+    try {
+      await db.auth.admin.deleteUser(data.user.id);
+    } catch {
+      // Keep the original profile write error visible.
+    }
+    throw error;
+  }
 }
 
 export async function updateUser(
@@ -211,24 +289,20 @@ export async function updateUser(
   body: any,
 ) {
   const actor = requireUserPermission(auth, "update");
-  if (!body) badRequest("Thiếu dữ liệu request");
+  const input = requirePlainBody(body);
 
   const existing = await loadProfile(id);
   if (!existing) notFound("Không tìm thấy người dùng");
   assertCanManage(actor, existing.role);
 
-  const role = resolveManagedRole(existing.role, body);
+  const role = resolveManagedRole(existing.role, input);
   assertCanManage(actor, role);
+  const update = buildProfileUpdate(input, existing.role);
 
   const row = await unwrap<UserProfileRow>(
     db
       .from("user_profiles")
-      .update({
-        role,
-        full_name: validateFullName(body.fullName),
-        date_of_birth: validateDateOfBirth(body.dateOfBirth),
-        permissions: normalizePermissions(role, body.permissions),
-      })
+      .update(update)
       .eq("id", id)
       .select("id,email,role,full_name,date_of_birth,permissions")
       .single(),
@@ -242,13 +316,13 @@ export async function resetUserPassword(
   body: any,
 ) {
   const actor = requireUserPermission(auth, "reset_password");
-  if (!body) badRequest("Thiếu dữ liệu request");
+  const input = requirePlainBody(body);
 
   const existing = await loadProfile(id);
   if (!existing) notFound("Không tìm thấy người dùng");
   assertCanManage(actor, existing.role);
 
-  const password = validatePassword(body.password);
+  const password = validatePassword(input.password);
   const { error } = await db.auth.admin.updateUserById(id, { password });
   if (error) badRequest(error.message);
   return { id };

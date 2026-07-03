@@ -252,7 +252,7 @@ export function permissionForRequest(
   }
 
   if (resource === "users") {
-    const hasUserId = typeof id === "string" && id.length > 0;
+    const hasUserId = isUuidSegment(id);
     if (isCollection && normalizedMethod === "GET") {
       return { module: "users", action: "read" };
     }
@@ -282,6 +282,12 @@ export function isSelfProfileRequest(
     segments[1] === "v1" &&
     segments[2] === "me" &&
     (normalizedMethod === "GET" || normalizedMethod === "PUT");
+}
+
+export function isUuidSegment(value: string | undefined): value is string {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      .test(value);
 }
 
 function isPositiveIntegerSegment(value: string | undefined): boolean {
