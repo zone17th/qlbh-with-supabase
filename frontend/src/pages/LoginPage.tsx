@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { LogoIcon } from "../components/LogoIcon";
+import { PasswordInput } from "../components/PasswordInput";
 import { getAllowedPath } from "../routes/routes";
 import { useAuth } from "../shared/auth/useAuth";
 
@@ -71,17 +72,13 @@ export function LoginPage() {
           />
         </label>
 
-        <label className="block text-sm font-medium text-ink/80">
-          Mật khẩu
-          <input
-            autoComplete="current-password"
-            className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            type="password"
-            value={password}
-          />
-        </label>
+        <PasswordInput
+          autoComplete="current-password"
+          label="Mật khẩu"
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          value={password}
+        />
 
         <button
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"

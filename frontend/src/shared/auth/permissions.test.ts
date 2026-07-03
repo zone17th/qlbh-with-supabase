@@ -9,6 +9,7 @@ function profile(overrides: Partial<UserProfile>): UserProfile {
     role: "staff",
     full_name: null,
     date_of_birth: null,
+    must_change_password: false,
     permissions: {},
     ...overrides,
   };

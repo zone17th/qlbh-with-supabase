@@ -1,9 +1,9 @@
 import { KeyRound, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
+import { PasswordInput } from "../components/PasswordInput";
 import { userService } from "../services/userService";
 import { useAuth } from "../shared/auth/useAuth";
-import { supabase } from "../shared/auth/supabase";
 
 type Message = {
   tone: "success" | "error";
@@ -91,10 +91,10 @@ export function ProfilePage() {
 
     setIsSavingPassword(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw new Error(error.message);
+      await userService.changeMyPassword(password);
       setPassword("");
       setConfirmPassword("");
+      await refreshProfile();
       setPasswordMessage({ tone: "success", text: "Đã đổi mật khẩu." });
     } catch (caught) {
       setPasswordMessage({
@@ -188,29 +188,21 @@ export function ProfilePage() {
               <MessageBox tone={passwordMessage.tone}>{passwordMessage.text}</MessageBox>
             )}
 
-            <label className="block text-sm font-medium text-ink/80">
-              Mật khẩu mới
-              <input
-                autoComplete="new-password"
-                className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
-                minLength={6}
-                onChange={(event) => setPassword(event.target.value)}
-                type="password"
-                value={password}
-              />
-            </label>
+            <PasswordInput
+              autoComplete="new-password"
+              label="Mật khẩu mới"
+              minLength={6}
+              onChange={(event) => setPassword(event.target.value)}
+              value={password}
+            />
 
-            <label className="block text-sm font-medium text-ink/80">
-              Xác nhận mật khẩu mới
-              <input
-                autoComplete="new-password"
-                className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
-                minLength={6}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                type="password"
-                value={confirmPassword}
-              />
-            </label>
+            <PasswordInput
+              autoComplete="new-password"
+              label="Xác nhận mật khẩu mới"
+              minLength={6}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              value={confirmPassword}
+            />
 
             <button
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-ink px-4 text-sm font-bold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60"

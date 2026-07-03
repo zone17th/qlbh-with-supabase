@@ -46,10 +46,13 @@ export function getVisibleRoutes(profile: UserProfile | null): AppRoute[] {
 }
 
 export function getFirstAllowedPath(profile: UserProfile | null): string {
+  if (profile?.must_change_password) return "/change-password";
   return getVisibleRoutes(profile)[0]?.path ?? "/profile";
 }
 
 export function canAccessPath(profile: UserProfile | null, path: string): boolean {
+  if (path === "/change-password") return true;
+  if (profile?.must_change_password) return false;
   if (path === "/profile") return true;
 
   const route = routes.find((item) => item.path === path);

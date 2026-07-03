@@ -9,17 +9,15 @@ const authMocks = vi.hoisted(() => ({
     role: "admin",
     full_name: "Admin User",
     date_of_birth: "1990-03-15",
+    must_change_password: false,
     permissions: {},
   },
   refreshProfile: vi.fn(),
 }));
 
 const userServiceMocks = vi.hoisted(() => ({
+  changeMyPassword: vi.fn(),
   updateMe: vi.fn(),
-}));
-
-const supabaseMocks = vi.hoisted(() => ({
-  updateUser: vi.fn(),
 }));
 
 vi.mock("../shared/auth/useAuth", () => ({
@@ -33,20 +31,12 @@ vi.mock("../services/userService", () => ({
   userService: userServiceMocks,
 }));
 
-vi.mock("../shared/auth/supabase", () => ({
-  supabase: {
-    auth: {
-      updateUser: supabaseMocks.updateUser,
-    },
-  },
-}));
-
 import { calculateAge, ProfilePage } from "./ProfilePage";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  userServiceMocks.changeMyPassword.mockResolvedValue({});
   userServiceMocks.updateMe.mockResolvedValue({});
-  supabaseMocks.updateUser.mockResolvedValue({ error: null });
 });
 
 afterEach(() => {
@@ -90,7 +80,7 @@ describe("ProfilePage", () => {
     await user.click(screen.getByRole("button", { name: "Đổi mật khẩu" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Xác nhận mật khẩu không khớp.");
-    expect(supabaseMocks.updateUser).not.toHaveBeenCalled();
+    expect(userServiceMocks.changeMyPassword).not.toHaveBeenCalled();
   });
 
   it("shows success and clears password inputs after password update", async () => {
@@ -104,7 +94,8 @@ describe("ProfilePage", () => {
     await user.click(screen.getByRole("button", { name: "Đổi mật khẩu" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Đã đổi mật khẩu.");
-    expect(supabaseMocks.updateUser).toHaveBeenCalledWith({ password: "secret1" });
+    expect(userServiceMocks.changeMyPassword).toHaveBeenCalledWith("secret1");
+    expect(authMocks.refreshProfile).toHaveBeenCalled();
     expect(passwordInput).toHaveValue("");
     expect(confirmInput).toHaveValue("");
   });

@@ -17,6 +17,7 @@ function profile(role: UserProfile["role"], permissions: UserProfile["permission
     role,
     full_name: null,
     date_of_birth: null,
+    must_change_password: false,
     permissions,
   };
 }
@@ -44,5 +45,14 @@ describe("route permissions", () => {
   it("routes admin and manager to dashboard first", () => {
     expect(getFirstAllowedPath(profile("admin"))).toBe("/dashboard");
     expect(getFirstAllowedPath(profile("manager"))).toBe("/dashboard");
+  });
+
+  it("forces users with temporary passwords to the password change page", () => {
+    const staff = { ...profile("staff", DEFAULT_STAFF_PERMISSIONS), must_change_password: true };
+
+    expect(getFirstAllowedPath(staff)).toBe("/change-password");
+    expect(canAccessPath(staff, "/sales")).toBe(false);
+    expect(canAccessPath(staff, "/change-password")).toBe(true);
+    expect(getAllowedPath(staff, "/sales")).toBe("/change-password");
   });
 });

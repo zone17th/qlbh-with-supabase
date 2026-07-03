@@ -60,6 +60,8 @@ import {
   updateSaleRecord,
 } from "./services/sales.ts";
 import {
+  changeMyPassword,
+  completePasswordSetup,
   createUser,
   getMe,
   listUsers,
@@ -70,6 +72,17 @@ import {
 
 function isBusinessApi(segments: string[]): boolean {
   return segments[0] === "api" && segments[1] === "v1";
+}
+
+function isPublicApi(method: string, segments: string[]): boolean {
+  return (
+    method === "POST" &&
+    segments[0] === "api" &&
+    segments[1] === "v1" &&
+    segments[2] === "password-setup" &&
+    segments[3] === "complete" &&
+    segments.length === 4
+  );
 }
 
 function enforcePermission(
@@ -101,6 +114,23 @@ async function route(ctx: RouteContext): Promise<Response> {
     if (ctx.segments.length === 3 && ctx.method === "PUT") {
       return ok(await updateMe(ctx.auth, await parseJsonBody(ctx.request)));
     }
+    if (
+      ctx.segments.length === 4 && ctx.segments[3] === "change-password" &&
+      ctx.method === "POST"
+    ) {
+      return ok(
+        await changeMyPassword(ctx.auth, await parseJsonBody(ctx.request)),
+      );
+    }
+  }
+
+  if (
+    resource === "password-setup" &&
+    ctx.segments.length === 4 &&
+    ctx.segments[3] === "complete" &&
+    ctx.method === "POST"
+  ) {
+    return ok(await completePasswordSetup(await parseJsonBody(ctx.request)));
   }
 
   if (resource === "users") {
@@ -246,9 +276,10 @@ Deno.serve(async (request) => {
     const segments = path.split("/").filter(Boolean);
     const method = request.method.toUpperCase();
     const isHealth = path === "/health" && method === "GET";
+    const isPublic = isPublicApi(method, segments);
     if (!isHealth && !isBusinessApi(segments)) return fail("Not Found", 404);
 
-    const auth = isHealth ? null : await authenticateRequest(request);
+    const auth = isHealth || isPublic ? null : await authenticateRequest(request);
     if (auth) enforcePermission(auth, method, segments);
 
     const ctx: RouteContext = {

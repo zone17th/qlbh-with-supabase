@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { AppLayout } from "../layouts/AppLayout";
+import { ChangePasswordPage } from "../pages/ChangePasswordPage";
 import { CatalogPage } from "../pages/CatalogPage";
 import { InventoryPage } from "../pages/InventoryPage";
 import { OrdersPage } from "../pages/OrdersPage";
@@ -49,6 +50,25 @@ function FirstAllowedRedirect() {
   return <Navigate replace to={getFirstAllowedPath(profile)} />;
 }
 
+function ChangePasswordRoute() {
+  const location = useLocation();
+  const setupToken = new URLSearchParams(location.search).get("token")?.trim();
+
+  if (setupToken) {
+    return (
+      <main className="min-h-screen bg-canvas px-4 py-10">
+        <ChangePasswordPage />
+      </main>
+    );
+  }
+
+  return (
+    <ProtectedPage path="/change-password">
+      <ChangePasswordPage />
+    </ProtectedPage>
+  );
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -60,6 +80,10 @@ export function AppRoutes() {
           </ProtectedPage>
         }
         path="/"
+      />
+      <Route
+        element={<ChangePasswordRoute />}
+        path="/change-password"
       />
       <Route
         element={

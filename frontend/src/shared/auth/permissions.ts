@@ -28,6 +28,7 @@ export type UserProfile = {
   role: AppRole;
   full_name: string | null;
   date_of_birth: string | null;
+  must_change_password: boolean;
   permissions: PermissionSet;
 };
 

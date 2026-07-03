@@ -17,7 +17,7 @@ vi.mock("../services/userService", () => ({
   userService: userServiceMocks,
 }));
 
-import { DEFAULT_USER_FORM, BUSINESS_PERMISSION_OPTIONS, PERMISSION_GROUPS, UsersPage, canSelectRole } from "./UsersPage";
+import { DEFAULT_USER_FORM, BUSINESS_PERMISSION_OPTIONS, PERMISSION_GROUPS, UsersPage, canSelectRole, generateStrongPassword } from "./UsersPage";
 import { DEFAULT_STAFF_PERMISSIONS } from "../shared/auth/permissions";
 
 afterEach(() => {
@@ -114,7 +114,76 @@ describe("DEFAULT_USER_FORM", () => {
   });
 });
 
+describe("generateStrongPassword", () => {
+  it("creates a 12-character password with upper, lower, number, special, and no spaces", () => {
+    const password = generateStrongPassword();
+
+    expect(password).toHaveLength(12);
+    expect(password).toMatch(/[a-z]/);
+    expect(password).toMatch(/[A-Z]/);
+    expect(password).toMatch(/[0-9]/);
+    expect(password).toMatch(/[!@#$%^&*_\-+=?]/);
+    expect(password).not.toMatch(/\s/);
+  });
+});
+
 describe("UsersPage", () => {
+  it("fills random strong passwords in create and reset password modals", async () => {
+    const user = userEvent.setup();
+    userServiceMocks.list.mockResolvedValue([
+      {
+        id: "staff-1",
+        email: "staff@example.com",
+        full_name: "NhÃ¢n viÃªn kho",
+        role: "staff",
+        must_change_password: false,
+        permissions: DEFAULT_STAFF_PERMISSIONS,
+      },
+    ]);
+
+    render(<UsersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Thêm mới người dùng" }));
+    let dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Tạo mật khẩu ngẫu nhiên" }));
+    expectStrongPassword(within(dialog).getByLabelText("Mật khẩu tạm thời"));
+
+    await user.click(within(dialog).getByRole("button", { name: "Đóng" }));
+    await user.click(screen.getAllByRole("button", { name: "Reset mật khẩu" })[0]);
+    dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Tạo mật khẩu ngẫu nhiên" }));
+    expectStrongPassword(within(dialog).getByLabelText("Mật khẩu tạm thời"));
+  });
+
+  it("shows temporary credential details after creating a user", async () => {
+    const user = userEvent.setup();
+    userServiceMocks.list.mockResolvedValue([]);
+    userServiceMocks.create.mockResolvedValue({
+      id: "staff-1",
+      email: "staff@example.com",
+      full_name: null,
+      role: "staff",
+      must_change_password: true,
+      permissions: DEFAULT_STAFF_PERMISSIONS,
+      password_setup_token: "setup-token",
+    });
+
+    render(<UsersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Thêm mới người dùng" }));
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Email"), "staff@example.com");
+    await user.type(within(dialog).getByLabelText("Mật khẩu tạm thời"), "secret1");
+    await user.click(within(dialog).getByRole("button", { name: "Thêm mới người dùng" }));
+
+    const credentialDialog = await screen.findByRole("dialog");
+    expect(within(credentialDialog).getByRole("heading", { name: "Thông tin đăng nhập tạm thời" })).toBeInTheDocument();
+    expect(within(credentialDialog).getByDisplayValue("staff@example.com")).toBeInTheDocument();
+    expect(within(credentialDialog).getByDisplayValue("secret1")).toBeInTheDocument();
+    expect(within(credentialDialog).getByDisplayValue(`${window.location.origin}/change-password?token=setup-token`)).toBeInTheDocument();
+    expect(within(credentialDialog).getByRole("button", { name: "Copy thông tin đăng nhập" })).toBeInTheDocument();
+  });
+
   it("keeps create, permission edit, and reset password forms inside action modals", async () => {
     const user = userEvent.setup();
     userServiceMocks.list.mockResolvedValue([
@@ -123,6 +192,7 @@ describe("UsersPage", () => {
         email: "staff@example.com",
         full_name: "Nhân viên kho",
         role: "staff",
+        must_change_password: false,
         permissions: DEFAULT_STAFF_PERMISSIONS,
       },
     ]);
@@ -157,4 +227,32 @@ describe("UsersPage", () => {
     dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Reset mật khẩu" })).toBeInTheDocument();
   });
+  it("does not force a tall empty user list container on mobile", async () => {
+    userServiceMocks.list.mockResolvedValue([
+      {
+        id: "staff-1",
+        email: "staff@example.com",
+        full_name: "Nhân viên kho",
+        role: "staff",
+        must_change_password: false,
+        permissions: DEFAULT_STAFF_PERMISSIONS,
+      },
+    ]);
+
+    render(<UsersPage />);
+
+    const list = await screen.findByTestId("users-list");
+    expect(list).not.toHaveClass("min-h-[260px]");
+    expect(list).toHaveClass("md:min-h-[260px]");
+  });
 });
+
+function expectStrongPassword(element: HTMLElement) {
+  const value = (element as HTMLInputElement).value;
+  expect(value).toHaveLength(12);
+  expect(value).toMatch(/[a-z]/);
+  expect(value).toMatch(/[A-Z]/);
+  expect(value).toMatch(/[0-9]/);
+  expect(value).toMatch(/[!@#$%^&*_\-+=?]/);
+  expect(value).not.toMatch(/\s/);
+}

@@ -23,6 +23,7 @@ type UserProfileRow = {
   role: AppRole;
   full_name: string | null;
   date_of_birth: string | null;
+  must_change_password: boolean;
   permissions: PermissionSet | null;
   created_at?: string | null;
   updated_at?: string | null;
@@ -39,6 +40,15 @@ type CreateUserInput = {
   permissions: PermissionSet;
 };
 
+type PasswordSetupInput = {
+  token: string;
+  password: string;
+};
+
+type PasswordSetupTokenRow = {
+  user_id: string;
+};
+
 function userDto(row: UserProfileRow) {
   return {
     id: row.id,
@@ -46,6 +56,7 @@ function userDto(row: UserProfileRow) {
     role: row.role,
     full_name: row.full_name,
     date_of_birth: row.date_of_birth,
+    must_change_password: row.must_change_password,
     permissions: normalizePermissions(row.role, row.permissions ?? {}),
   };
 }
@@ -119,6 +130,62 @@ function validatePassword(value: unknown): string {
     badRequest("Mật khẩu phải có ít nhất 6 ký tự");
   }
   return value;
+}
+
+export function buildPasswordChangeInput(body: PlainBody): string {
+  return validatePassword(body.password);
+}
+
+export function buildPasswordSetupInput(body: PlainBody): PasswordSetupInput {
+  const token = trimOrNull(body.token);
+  if (!token) badRequest("Link Ä‘á»•i máº­t kháº©u khÃ´ng há»£p lá»‡");
+  return {
+    token,
+    password: validatePassword(body.password),
+  };
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function createPasswordSetupTokenValue(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return bytesToHex(bytes);
+}
+
+export async function hashPasswordSetupToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token),
+  );
+  return bytesToHex(new Uint8Array(digest));
+}
+
+async function deactivatePasswordSetupTokens(userId: string): Promise<void> {
+  const { error } = await db
+    .from("user_password_setup_tokens")
+    .update({ used_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .is("used_at", null);
+  if (error) throw new HttpError(500, `Unexpected error: ${error.message}`);
+}
+
+async function createPasswordSetupToken(userId: string): Promise<string> {
+  await deactivatePasswordSetupTokens(userId);
+  const token = createPasswordSetupTokenValue();
+  await unwrap(
+    db
+      .from("user_password_setup_tokens")
+      .insert({
+        user_id: userId,
+        token_hash: await hashPasswordSetupToken(token),
+      })
+      .select("id")
+      .single(),
+  );
+  return token;
 }
 
 export function validateFullName(value: unknown): string | null {
@@ -224,7 +291,7 @@ async function loadProfile(id: string): Promise<UserProfileRow | null> {
   return await maybeOne<UserProfileRow>(
     db
       .from("user_profiles")
-      .select("id,email,role,full_name,date_of_birth,permissions")
+      .select("id,email,role,full_name,date_of_birth,must_change_password,permissions")
       .eq("id", id)
       .maybeSingle(),
   );
@@ -256,10 +323,62 @@ export async function updateMe(auth: AuthContext | null, body: any) {
       .from("user_profiles")
       .update(update)
       .eq("id", actor.userId)
-      .select("id,email,role,full_name,date_of_birth,permissions")
+      .select("id,email,role,full_name,date_of_birth,must_change_password,permissions")
       .single(),
   );
   return userDto(row);
+}
+
+export async function changeMyPassword(auth: AuthContext | null, body: any) {
+  const actor = requireAuth(auth);
+  const password = buildPasswordChangeInput(requirePlainBody(body));
+
+  await deactivatePasswordSetupTokens(actor.userId);
+
+  const { error } = await db.auth.admin.updateUserById(actor.userId, {
+    password,
+  });
+  if (error) badRequest(error.message);
+
+  const row = await unwrap<UserProfileRow>(
+    db
+      .from("user_profiles")
+      .update({ must_change_password: false })
+      .eq("id", actor.userId)
+      .select("id,email,role,full_name,date_of_birth,must_change_password,permissions")
+      .single(),
+  );
+  return userDto(row);
+}
+
+export async function completePasswordSetup(body: any) {
+  const input = buildPasswordSetupInput(requirePlainBody(body));
+  const row = await maybeOne<PasswordSetupTokenRow>(
+    db
+      .from("user_password_setup_tokens")
+      .update({ used_at: new Date().toISOString() })
+      .eq("token_hash", await hashPasswordSetupToken(input.token))
+      .is("used_at", null)
+      .select("user_id")
+      .maybeSingle(),
+  );
+  if (!row) badRequest("Link Ä‘á»•i máº­t kháº©u khÃ´ng há»£p lá»‡ hoáº·c Ä‘Ã£ Ä‘Æ°á»£c sá»­ dá»¥ng");
+
+  const { error } = await db.auth.admin.updateUserById(row.user_id, {
+    password: input.password,
+  });
+  if (error) badRequest(error.message);
+
+  await unwrap(
+    db
+      .from("user_profiles")
+      .update({ must_change_password: false })
+      .eq("id", row.user_id)
+      .select("id")
+      .single(),
+  );
+  await deactivatePasswordSetupTokens(row.user_id);
+  return { ok: true };
 }
 
 export async function listUsers(auth: AuthContext | null) {
@@ -267,7 +386,7 @@ export async function listUsers(auth: AuthContext | null) {
   let query = db
     .from("user_profiles")
     .select(
-      "id,email,role,full_name,date_of_birth,permissions,created_at,updated_at",
+      "id,email,role,full_name,date_of_birth,must_change_password,permissions,created_at,updated_at",
     )
     .order("created_at", { ascending: false });
   if (actor.role === "manager") query = query.neq("role", "admin");
@@ -301,12 +420,16 @@ export async function createUser(auth: AuthContext | null, body: any) {
           role,
           full_name: fullName,
           date_of_birth: dateOfBirth,
+          must_change_password: true,
           permissions,
         })
-        .select("id,email,role,full_name,date_of_birth,permissions")
+        .select("id,email,role,full_name,date_of_birth,must_change_password,permissions")
         .single(),
     );
-    return userDto(row);
+    return {
+      ...userDto(row),
+      password_setup_token: await createPasswordSetupToken(data.user.id),
+    };
   } catch (error) {
     try {
       await db.auth.admin.deleteUser(data.user.id);
@@ -338,7 +461,7 @@ export async function updateUser(
       .from("user_profiles")
       .update(update)
       .eq("id", id)
-      .select("id,email,role,full_name,date_of_birth,permissions")
+      .select("id,email,role,full_name,date_of_birth,must_change_password,permissions")
       .single(),
   );
   return userDto(row);
@@ -359,5 +482,13 @@ export async function resetUserPassword(
   const password = validatePassword(input.password);
   const { error } = await db.auth.admin.updateUserById(id, { password });
   if (error) badRequest(error.message);
-  return { id };
+  await unwrap(
+    db
+      .from("user_profiles")
+      .update({ must_change_password: true })
+      .eq("id", id)
+      .select("id")
+      .single(),
+  );
+  return { id, password_setup_token: await createPasswordSetupToken(id) };
 }

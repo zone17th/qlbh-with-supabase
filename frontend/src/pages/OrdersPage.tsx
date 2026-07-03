@@ -548,8 +548,8 @@ export function OrdersPage() {
                       </button>
                     )}
                   </div>
-                  <div className="bg-white rounded-xl border border-divider overflow-hidden">
-                    <div className="md:hidden divide-y divide-divider">
+                  <div className="md:overflow-hidden md:rounded-xl md:border md:border-divider md:bg-white">
+                    <div data-testid="mobile-order-item-list" className="md:hidden space-y-3">
                       {form.items.map((item, index) => {
                         const product = productById.get(item.productId);
                         const lots = lotOptions[index] ?? [];
@@ -557,7 +557,7 @@ export function OrdersPage() {
                         const stock = selectedLot ? selectedLot.sellableQuantity : 0;
                         const lineTotal = Math.max(0, item.quantity * item.unitSalePrice - item.discountAmount);
                         return (
-                          <div key={index} className="p-4 space-y-3">
+                          <div key={index} data-testid="mobile-order-item-card" className="rounded-xl border border-divider bg-canvas/40 p-4 shadow-sm space-y-3">
                             <div className="grid grid-cols-1 gap-3">
                               <div>
                                 <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Sản phẩm</label>
@@ -710,10 +710,10 @@ export function OrdersPage() {
                     )}
                   </div>
                   {form.extraCosts.length > 0 && (
-                    <div className="bg-white rounded-xl border border-divider overflow-hidden">
-                      <div className="md:hidden divide-y divide-divider">
+                    <div className="md:overflow-hidden md:rounded-xl md:border md:border-divider md:bg-white">
+                      <div data-testid="mobile-extra-cost-list" className="md:hidden space-y-3">
                         {form.extraCosts.map((cost, index) => (
-                          <div key={index} className="p-4 space-y-3">
+                          <div key={index} data-testid="mobile-extra-cost-card" className="rounded-xl border border-divider bg-canvas/40 p-4 shadow-sm space-y-3">
                             <div>
                               <label className="text-xs font-semibold text-ink/80 mb-1 block">Tên chi phí</label>
                               <input placeholder="Tên chi phí" value={cost.costName} onChange={(e) => { const next = [...form.extraCosts]; next[index] = { ...cost, costName: e.target.value }; setForm({ ...form, extraCosts: next }); }} className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400" />

@@ -84,4 +84,53 @@ describe("OrdersPage", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Tạo Đơn hàng mới" })).toBeInTheDocument();
   });
+
+  it("separates mobile extra cost rows into distinct cards", async () => {
+    const user = userEvent.setup();
+    mockOrdersPageData();
+
+    render(<OrdersPage />);
+
+    const createButton = screen.getAllByRole("button").find((button) => button.className.includes("sm:w-56"));
+    if (!createButton) throw new Error("Create order button not found");
+    await user.click(createButton);
+
+    const dialog = screen.getByRole("dialog");
+    const addCostButton = within(dialog)
+      .getAllByRole("button")
+      .find((button) => button.getAttribute("aria-label")?.toLowerCase().includes("chi"));
+    if (!addCostButton) throw new Error("Add extra cost button not found");
+
+    await user.click(addCostButton);
+    await user.click(addCostButton);
+
+    const mobileList = screen.getByTestId("mobile-extra-cost-list");
+    expect(mobileList).toHaveClass("space-y-3");
+    expect(mobileList).not.toHaveClass("divide-y");
+    expect(screen.getAllByTestId("mobile-extra-cost-card")[0]).toHaveClass(
+      "rounded-xl",
+      "border",
+      "bg-canvas/40",
+    );
+  });
+
+  it("separates mobile order item rows into distinct cards", async () => {
+    const user = userEvent.setup();
+    mockOrdersPageData();
+
+    render(<OrdersPage />);
+
+    const createButton = screen.getAllByRole("button").find((button) => button.className.includes("sm:w-56"));
+    if (!createButton) throw new Error("Create order button not found");
+    await user.click(createButton);
+
+    const mobileList = screen.getByTestId("mobile-order-item-list");
+    expect(mobileList).toHaveClass("space-y-3");
+    expect(mobileList).not.toHaveClass("divide-y");
+    expect(screen.getAllByTestId("mobile-order-item-card")[0]).toHaveClass(
+      "rounded-xl",
+      "border",
+      "bg-canvas/40",
+    );
+  });
 });

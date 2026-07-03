@@ -10,6 +10,7 @@ const authMocks = vi.hoisted(() => ({
     role: "admin",
     full_name: "Admin User",
     date_of_birth: null,
+    must_change_password: false,
     permissions: {},
   },
   user: { email: "admin@example.com" },

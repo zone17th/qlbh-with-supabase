@@ -275,10 +275,19 @@ export function isSelfProfileRequest(
   segments: string[],
 ): boolean {
   const normalizedMethod = method.toUpperCase();
-  return segments.length === 3 && segments[0] === "api" &&
+  if (
+    segments.length === 3 && segments[0] === "api" &&
     segments[1] === "v1" &&
     segments[2] === "me" &&
-    (normalizedMethod === "GET" || normalizedMethod === "PUT");
+    (normalizedMethod === "GET" || normalizedMethod === "PUT")
+  ) {
+    return true;
+  }
+  return segments.length === 4 && segments[0] === "api" &&
+    segments[1] === "v1" &&
+    segments[2] === "me" &&
+    segments[3] === "change-password" &&
+    normalizedMethod === "POST";
 }
 
 export function isUuidSegment(value: string | undefined): value is string {

@@ -130,9 +130,10 @@ Deno.test("isUuidSegment accepts UUID-shaped route ids only", () => {
   assertEquals(isUuidSegment("123e4567-e89b-12d3-a456"), false);
 });
 
-Deno.test("isSelfProfileRequest allows only exact me read and update routes", () => {
+Deno.test("isSelfProfileRequest allows exact self-service profile routes", () => {
   assert(isSelfProfileRequest("GET", ["api", "v1", "me"]));
   assert(isSelfProfileRequest("PUT", ["api", "v1", "me"]));
+  assert(isSelfProfileRequest("POST", ["api", "v1", "me", "change-password"]));
   assertEquals(isSelfProfileRequest("POST", ["api", "v1", "me"]), false);
   assertEquals(isSelfProfileRequest("GET", ["api", "v1", "me", "extra"]), false);
 });

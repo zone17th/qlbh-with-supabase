@@ -8,6 +8,9 @@ Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
 const {
   buildCreateUserInput,
+  buildPasswordChangeInput,
+  buildPasswordSetupInput,
+  hashPasswordSetupToken,
   buildProfileUpdate,
   requirePlainBody,
   resolveManagedRole,
@@ -93,6 +96,34 @@ Deno.test("buildCreateUserInput normalizes local fields before auth creation", (
       permissions: { orders: ["read", "delete"] },
     },
   );
+});
+
+Deno.test("buildPasswordChangeInput accepts a new password only", () => {
+  assertEquals(buildPasswordChangeInput({ password: "secret1" }), "secret1");
+  assertThrows(
+    () => buildPasswordChangeInput({ oldPassword: "old", password: "123" }),
+    Error,
+    "Mật khẩu phải có ít nhất 6 ký tự",
+  );
+});
+
+Deno.test("buildPasswordSetupInput requires token and password", () => {
+  assertEquals(buildPasswordSetupInput({ token: " setup-token ", password: "secret1" }), {
+    token: "setup-token",
+    password: "secret1",
+  });
+  assertThrows(
+    () => buildPasswordSetupInput({ token: "", password: "secret1" }),
+    Error,
+  );
+});
+
+Deno.test("hashPasswordSetupToken is stable and does not expose the raw token", async () => {
+  const hash = await hashPasswordSetupToken("setup-token");
+
+  assertEquals(hash, await hashPasswordSetupToken("setup-token"));
+  assertEquals(hash.length, 64);
+  assertEquals(hash.includes("setup-token"), false);
 });
 
 Deno.test("validateRequestPermissions rejects malformed or unknown-only payloads", () => {

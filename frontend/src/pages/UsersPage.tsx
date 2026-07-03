@@ -2,7 +2,9 @@ import { KeyRound, RefreshCw, Save, ShieldCheck, UserPlus, Users } from "lucide-
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { AppModal } from "../components/AppModal";
+import { CredentialShareModal, type CredentialShareData } from "../components/CredentialShareModal";
 import { MobileCreateFab } from "../components/MobileCreateFab";
+import { PasswordInput } from "../components/PasswordInput";
 import { userService } from "../services/userService";
 import { canManageUsers, DEFAULT_STAFF_PERMISSIONS, type AppRole, type PermissionAction, type PermissionModule, type PermissionSet, type UserProfile } from "../shared/auth/permissions";
 import { useAuth } from "../shared/auth/useAuth";
@@ -78,6 +80,11 @@ const roleLabels: Record<AppRole, string> = {
   manager: "Quản lý",
   staff: "Nhân viên",
 };
+const PASSWORD_LOWER = "abcdefghijklmnopqrstuvwxyz";
+const PASSWORD_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const PASSWORD_DIGITS = "0123456789";
+const PASSWORD_SPECIAL = "!@#$%^&*_-+=?";
+const PASSWORD_ALPHABET = PASSWORD_LOWER + PASSWORD_UPPER + PASSWORD_DIGITS + PASSWORD_SPECIAL;
 
 export const DEFAULT_USER_FORM: UserForm = {
   email: "",
@@ -92,6 +99,17 @@ export function canSelectRole(actorRole: AppRole, targetRole: AppRole): boolean 
   return targetRole !== "admin" && (actorRole === "admin" || actorRole === "manager");
 }
 
+export function generateStrongPassword(): string {
+  const password = [
+    randomChar(PASSWORD_LOWER),
+    randomChar(PASSWORD_UPPER),
+    randomChar(PASSWORD_DIGITS),
+    randomChar(PASSWORD_SPECIAL),
+    ...Array.from({ length: 8 }, () => randomChar(PASSWORD_ALPHABET)),
+  ];
+  return shuffle(password).join("");
+}
+
 export function UsersPage() {
   const { profile } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -99,6 +117,7 @@ export function UsersPage() {
   const [createForm, setCreateForm] = useState<UserForm>(DEFAULT_USER_FORM);
   const [editForm, setEditForm] = useState<UserForm>(DEFAULT_USER_FORM);
   const [resetPassword, setResetPassword] = useState("");
+  const [credentialShare, setCredentialShare] = useState<CredentialShareData | null>(null);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -139,10 +158,12 @@ export function UsersPage() {
     setIsSaving(true);
     setMessage(null);
     try {
-      await userService.create(toUserInput(createForm, true));
+      const createdUser = await userService.create(toUserInput(createForm, true));
+      const temporaryPassword = createForm.password;
       setCreateForm(DEFAULT_USER_FORM);
       await loadUsers();
       setModalMode(null);
+      setCredentialShare(buildCredentialShare(createdUser.email ?? createForm.email, temporaryPassword, createdUser.password_setup_token));
       setMessage({ tone: "success", text: "Đã thêm mới người dùng." });
     } catch (caught) {
       setMessage({ tone: "error", text: errorText(caught, "Không thể thêm mới người dùng.") });
@@ -174,10 +195,12 @@ export function UsersPage() {
     setIsSaving(true);
     setMessage(null);
     try {
-      await userService.resetPassword(selectedUser.id, resetPassword);
+      const temporaryPassword = resetPassword;
+      const result = await userService.resetPassword(selectedUser.id, resetPassword);
       setResetPassword("");
       await loadUsers();
       setModalMode(null);
+      setCredentialShare(buildCredentialShare(selectedUser.email ?? "", temporaryPassword, result.password_setup_token));
       setMessage({ tone: "success", text: "Đã reset mật khẩu." });
     } catch (caught) {
       setMessage({ tone: "error", text: errorText(caught, "Không thể reset mật khẩu.") });
@@ -240,7 +263,7 @@ export function UsersPage() {
             <span className="hidden sm:inline">Tải lại</span>
           </button>
         </div>
-        <div className="max-h-[calc(100vh-260px)] min-h-[260px] overflow-auto rounded-xl border border-divider">
+        <div className="overflow-auto rounded-xl border border-divider md:max-h-[calc(100vh-260px)] md:min-h-[260px]" data-testid="users-list">
           <div className="md:hidden divide-y divide-divider">
             {users.map((user) => {
               const canEditUser = canSelectRole(actorRole, user.role);
@@ -369,10 +392,11 @@ export function UsersPage() {
         <AppModal icon={<KeyRound size={18} />} onClose={() => setModalMode(null)} title="Reset mật khẩu" size="md">
           <form className="space-y-4" onSubmit={handleResetPassword}>
             <p className="text-sm text-muted">Người dùng: {selectedUser.email ?? "Chưa có email"}</p>
-            <label className="block text-sm font-medium text-ink/80">
-              Mật khẩu tạm thời
-              <input autoComplete="new-password" className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400" minLength={6} onChange={(event) => setResetPassword(event.target.value)} required type="password" value={resetPassword} />
-            </label>
+            <PasswordInputWithRandom
+              label="Mật khẩu tạm thời"
+              onChange={setResetPassword}
+              value={resetPassword}
+            />
             <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-ink px-5 text-sm font-bold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
               <KeyRound size={18} />
               Reset mật khẩu
@@ -380,8 +404,25 @@ export function UsersPage() {
           </form>
         </AppModal>
       )}
+
+      {credentialShare && (
+        <CredentialShareModal
+          credentials={credentialShare}
+          onClose={() => setCredentialShare(null)}
+        />
+      )}
     </div>
   );
+}
+
+function buildCredentialShare(email: string, password: string, setupToken?: string): CredentialShareData {
+  const changePasswordUrl = new URL("/change-password", window.location.origin);
+  if (setupToken) changePasswordUrl.searchParams.set("token", setupToken);
+  return {
+    email,
+    password,
+    changePasswordUrl: changePasswordUrl.toString(),
+  };
 }
 
 function toUserForm(user: UserProfile): UserForm {
@@ -414,9 +455,11 @@ function UserFields({
         <input autoComplete="email" className={inputClass} disabled={readonlyEmail} onChange={(event) => onChange({ ...form, email: event.target.value })} required={!readonlyEmail} type="email" value={form.email} />
       </Field>
       {requirePassword && (
-        <Field label="Mật khẩu tạm thời">
-          <input autoComplete="new-password" className={inputClass} minLength={6} onChange={(event) => onChange({ ...form, password: event.target.value })} required type="password" value={form.password} />
-        </Field>
+        <PasswordInputWithRandom
+          label="Mật khẩu tạm thời"
+          onChange={(password) => onChange({ ...form, password })}
+          value={form.password}
+        />
       )}
       <Field label="Họ và tên">
         <input autoComplete="name" className={inputClass} onChange={(event) => onChange({ ...form, fullName: event.target.value })} type="text" value={form.fullName} />
@@ -493,6 +536,59 @@ function toUserInput(form: UserForm, includeCredentials: boolean) {
 }
 
 const inputClass = "mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400 disabled:bg-canvas disabled:text-muted";
+
+function PasswordInputWithRandom({
+  label,
+  onChange,
+  value,
+}: {
+  label: string;
+  onChange: (password: string) => void;
+  value: string;
+}) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+      <PasswordInput
+        autoComplete="new-password"
+        inputClassName="h-10 w-full rounded-lg border border-divider px-3 pr-10 text-sm outline-none transition focus:ring-2 focus:ring-brand-400 disabled:bg-canvas disabled:text-muted"
+        label={label}
+        minLength={6}
+        onChange={(event) => onChange(event.target.value)}
+        required
+        value={value}
+      />
+      <button
+        aria-label="Tạo mật khẩu ngẫu nhiên"
+        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-3 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50"
+        onClick={() => onChange(generateStrongPassword())}
+        title="Tạo mật khẩu ngẫu nhiên"
+        type="button"
+      >
+        <RefreshCw size={14} />
+        Random
+      </button>
+    </div>
+  );
+}
+
+function randomChar(source: string): string {
+  return source[randomIndex(source.length)];
+}
+
+function randomIndex(max: number): number {
+  const value = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(value);
+  return value[0] % max;
+}
+
+function shuffle(values: string[]): string[] {
+  const next = [...values];
+  for (let index = next.length - 1; index > 0; index -= 1) {
+    const swapIndex = randomIndex(index + 1);
+    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+  }
+  return next;
+}
 
 function Field({ children, label }: { children: ReactNode; label: string }) {
   return (
