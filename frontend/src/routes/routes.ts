@@ -5,6 +5,7 @@ import {
   PackageSearch,
   ShoppingCart,
   Truck,
+  Users,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -12,18 +13,23 @@ import { CatalogPage } from "../pages/CatalogPage";
 import { InventoryPage } from "../pages/InventoryPage";
 import { OrdersPage } from "../pages/OrdersPage";
 import { ShippingProvidersPage } from "../pages/ShippingProvidersPage";
+import { UsersPage } from "../pages/UsersPage";
+import type { PermissionAction, PermissionModule } from "../shared/auth/permissions";
 
 export interface AppRoute {
   path: string;
   label: string;
   icon: LucideIcon;
   element: ComponentType;
+  module?: PermissionModule;
+  action?: PermissionAction;
 }
 
 export const routes: AppRoute[] = [
-  { path: "/dashboard", label: "Dashboard", icon: BarChart3, element: DashboardPage },
-  { path: "/sales", label: "Sản phẩm", icon: PackageSearch, element: CatalogPage },
-  { path: "/inventory", label: "Kho", icon: Boxes, element: InventoryPage },
-  { path: "/orders", label: "Đơn hàng", icon: ShoppingCart, element: OrdersPage },
-  { path: "/shipping-providers", label: "Đơn vị giao hàng", icon: Truck, element: ShippingProvidersPage },
+  { path: "/dashboard", label: "Dashboard", icon: BarChart3, element: DashboardPage, module: "statistics", action: "read" },
+  { path: "/sales", label: "Sản phẩm", icon: PackageSearch, element: CatalogPage, module: "catalog", action: "read" },
+  { path: "/inventory", label: "Kho", icon: Boxes, element: InventoryPage, module: "inventory", action: "read" },
+  { path: "/orders", label: "Đơn hàng", icon: ShoppingCart, element: OrdersPage, module: "orders", action: "read" },
+  { path: "/shipping-providers", label: "Đơn vị giao hàng", icon: Truck, element: ShippingProvidersPage, module: "shipping", action: "read" },
+  { path: "/users", label: "Người dùng", icon: Users, element: UsersPage, module: "users", action: "read" },
 ];

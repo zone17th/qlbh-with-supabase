@@ -1,0 +1,401 @@
+import { KeyRound, RefreshCw, Save, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+
+import { userService } from "../services/userService";
+import { canManageUsers, type AppRole, type PermissionAction, type PermissionModule, type PermissionSet, type UserProfile } from "../shared/auth/permissions";
+import { useAuth } from "../shared/auth/useAuth";
+
+type AssignableRole = Extract<AppRole, "manager" | "staff">;
+type Message = { tone: "success" | "error"; text: string };
+
+type PermissionOption = {
+  module: PermissionModule;
+  action: PermissionAction;
+  label: string;
+};
+
+type UserForm = {
+  email: string;
+  password: string;
+  fullName: string;
+  dateOfBirth: string;
+  role: AssignableRole;
+  permissions: PermissionSet;
+};
+
+export const BUSINESS_PERMISSION_OPTIONS: PermissionOption[] = [
+  { module: "catalog", action: "read", label: "Xem sản phẩm" },
+  { module: "catalog", action: "create", label: "Tạo sản phẩm" },
+  { module: "catalog", action: "update", label: "Cập nhật sản phẩm" },
+  { module: "catalog", action: "delete", label: "Xóa sản phẩm" },
+  { module: "inventory", action: "read", label: "Xem kho" },
+  { module: "inventory", action: "import", label: "Nhập kho" },
+  { module: "inventory", action: "update", label: "Cập nhật kho" },
+  { module: "orders", action: "read", label: "Xem đơn hàng" },
+  { module: "orders", action: "create", label: "Tạo đơn hàng" },
+  { module: "orders", action: "update", label: "Cập nhật đơn hàng" },
+  { module: "orders", action: "update_status", label: "Cập nhật trạng thái đơn" },
+  { module: "orders", action: "restore_stock", label: "Hoàn kho" },
+  { module: "shipping", action: "read", label: "Xem đơn vị giao hàng" },
+  { module: "shipping", action: "create", label: "Tạo đơn vị giao hàng" },
+  { module: "shipping", action: "update", label: "Cập nhật đơn vị giao hàng" },
+  { module: "shipping", action: "delete", label: "Xóa đơn vị giao hàng" },
+  { module: "sales", action: "read", label: "Xem bán hàng" },
+  { module: "sales", action: "create", label: "Tạo giao dịch bán hàng" },
+  { module: "statistics", action: "read", label: "Xem thống kê" },
+  { module: "statistics", action: "export", label: "Xuất thống kê" },
+];
+
+const assignableRoles: AssignableRole[] = ["manager", "staff"];
+const roleLabels: Record<AppRole, string> = {
+  admin: "Quản trị viên",
+  manager: "Quản lý",
+  staff: "Nhân viên",
+};
+
+const emptyForm: UserForm = {
+  email: "",
+  password: "",
+  fullName: "",
+  dateOfBirth: "",
+  role: "staff",
+  permissions: {},
+};
+
+export function canSelectRole(actorRole: AppRole, targetRole: AppRole): boolean {
+  return targetRole !== "admin" && (actorRole === "admin" || actorRole === "manager");
+}
+
+export function UsersPage() {
+  const { profile } = useAuth();
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState("");
+  const [createForm, setCreateForm] = useState<UserForm>(emptyForm);
+  const [editForm, setEditForm] = useState<UserForm>(emptyForm);
+  const [resetPassword, setResetPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+  const allowed = canManageUsers(profile);
+  const actorRole = profile?.role ?? "staff";
+  const selectedUser = useMemo(
+    () => users.find((user) => user.id === selectedUserId) ?? null,
+    [selectedUserId, users],
+  );
+
+  useEffect(() => {
+    if (allowed) void loadUsers();
+  }, [allowed]);
+
+  useEffect(() => {
+    if (!selectedUser) {
+      setEditForm(emptyForm);
+      return;
+    }
+    setEditForm({
+      email: selectedUser.email ?? "",
+      password: "",
+      fullName: selectedUser.full_name ?? "",
+      dateOfBirth: selectedUser.date_of_birth ?? "",
+      role: selectedUser.role === "manager" ? "manager" : "staff",
+      permissions: selectedUser.permissions ?? {},
+    });
+  }, [selectedUser]);
+
+  async function loadUsers() {
+    setIsLoading(true);
+    setMessage(null);
+    try {
+      setUsers(await userService.list());
+    } catch (caught) {
+      setMessage({ tone: "error", text: errorText(caught, "Không thể tải danh sách người dùng.") });
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsSaving(true);
+    setMessage(null);
+    try {
+      await userService.create(toUserInput(createForm, true));
+      setCreateForm(emptyForm);
+      await loadUsers();
+      setMessage({ tone: "success", text: "Đã tạo người dùng." });
+    } catch (caught) {
+      setMessage({ tone: "error", text: errorText(caught, "Không thể tạo người dùng.") });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedUser) return;
+    setIsSaving(true);
+    setMessage(null);
+    try {
+      await userService.update(selectedUser.id, toUserInput(editForm, false));
+      await loadUsers();
+      setMessage({ tone: "success", text: "Đã lưu phân quyền." });
+    } catch (caught) {
+      setMessage({ tone: "error", text: errorText(caught, "Không thể lưu phân quyền.") });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedUser) return;
+    setIsSaving(true);
+    setMessage(null);
+    try {
+      await userService.resetPassword(selectedUser.id, resetPassword);
+      setResetPassword("");
+      await loadUsers();
+      setMessage({ tone: "success", text: "Đã reset mật khẩu." });
+    } catch (caught) {
+      setMessage({ tone: "error", text: errorText(caught, "Không thể reset mật khẩu.") });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (!allowed) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        Không có quyền truy cập
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-in">
+      <div>
+        <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">
+          Quản lý người dùng
+        </h1>
+        <p className="mt-1 text-xs md:text-sm text-muted">
+          Tạo tài khoản, cập nhật vai trò và phân quyền nghiệp vụ.
+        </p>
+      </div>
+
+      {message && <MessageBox tone={message.tone}>{message.text}</MessageBox>}
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] gap-5">
+        <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-5" onSubmit={handleCreate}>
+          <SectionTitle icon={<UserPlus size={18} />} title="Tạo người dùng" />
+          <UserFields form={createForm} onChange={setCreateForm} requirePassword />
+          <PermissionChecks form={createForm} onChange={setCreateForm} />
+          <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSaving} type="submit">
+            <UserPlus size={18} />
+            Tạo người dùng
+          </button>
+        </form>
+
+        <div className="space-y-5">
+          <section className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <SectionTitle icon={<Users size={18} />} title="Danh sách người dùng" />
+              <button className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-brand-100/40 px-3 text-xs font-bold text-ink/80 transition hover:bg-brand-100 disabled:opacity-60" disabled={isLoading} onClick={() => void loadUsers()} type="button">
+                <RefreshCw size={15} />
+                Tải lại
+              </button>
+            </div>
+            <div className="max-h-[360px] overflow-auto rounded-xl border border-divider">
+              <table className="w-full min-w-[520px] text-sm">
+                <thead className="bg-canvas border-b border-divider">
+                  <tr>
+                    <th className="px-4 py-3 text-left font-bold text-ink/80">Người dùng</th>
+                    <th className="px-4 py-3 text-left font-bold text-ink/80">Vai trò</th>
+                    <th className="px-4 py-3 text-center font-bold text-ink/80">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-divider">
+                  {users.map((user) => (
+                    <tr className={selectedUserId === user.id ? "bg-brand-50/70" : "hover:bg-canvas"} key={user.id}>
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-ink">{user.full_name || "Chưa có tên"}</div>
+                        <div className="text-xs text-muted">{user.email}</div>
+                      </td>
+                      <td className="px-4 py-3 text-muted">{roleLabels[user.role]}</td>
+                      <td className="px-4 py-3 text-center">
+                        <button
+                          className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
+                          disabled={!canSelectRole(actorRole, user.role)}
+                          onClick={() => setSelectedUserId(user.id)}
+                          type="button"
+                        >
+                          Chọn người dùng
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!users.length && (
+                    <tr>
+                      <td className="px-4 py-6 text-center text-muted" colSpan={3}>
+                        {isLoading ? "Đang tải..." : "Chưa có người dùng."}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-5" onSubmit={handleUpdate}>
+            <SectionTitle icon={<ShieldCheck size={18} />} title="Chỉnh sửa phân quyền" />
+            {!selectedUser ? (
+              <p className="rounded-lg border border-divider bg-canvas px-3 py-2 text-sm text-muted">
+                Chọn người dùng để chỉnh sửa.
+              </p>
+            ) : (
+              <>
+                <UserFields form={editForm} onChange={setEditForm} readonlyEmail />
+                <PermissionChecks form={editForm} onChange={setEditForm} />
+                <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSaving} type="submit">
+                  <Save size={18} />
+                  Lưu phân quyền
+                </button>
+              </>
+            )}
+          </form>
+
+          <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-4" onSubmit={handleResetPassword}>
+            <SectionTitle icon={<KeyRound size={18} />} title="Reset mật khẩu" />
+            <p className="text-sm text-muted">
+              {selectedUser ? `Người dùng: ${selectedUser.email ?? "Chưa có email"}` : "Chọn người dùng trước khi reset mật khẩu."}
+            </p>
+            <label className="block text-sm font-medium text-ink/80">
+              Mật khẩu tạm thời
+              <input autoComplete="new-password" className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400" disabled={!selectedUser} minLength={6} onChange={(event) => setResetPassword(event.target.value)} required type="password" value={resetPassword} />
+            </label>
+            <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-ink px-5 text-sm font-bold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60" disabled={!selectedUser || isSaving} type="submit">
+              <KeyRound size={18} />
+              Reset mật khẩu
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+
+  function UserFields({
+    form,
+    onChange,
+    readonlyEmail = false,
+    requirePassword = false,
+  }: {
+    form: UserForm;
+    onChange: (next: UserForm) => void;
+    readonlyEmail?: boolean;
+    requirePassword?: boolean;
+  }) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Field label="Email">
+          <input autoComplete="email" className={inputClass} disabled={readonlyEmail} onChange={(event) => onChange({ ...form, email: event.target.value })} required={!readonlyEmail} type="email" value={form.email} />
+        </Field>
+        {requirePassword && (
+          <Field label="Mật khẩu tạm thời">
+            <input autoComplete="new-password" className={inputClass} minLength={6} onChange={(event) => onChange({ ...form, password: event.target.value })} required type="password" value={form.password} />
+          </Field>
+        )}
+        <Field label="Họ và tên">
+          <input autoComplete="name" className={inputClass} onChange={(event) => onChange({ ...form, fullName: event.target.value })} type="text" value={form.fullName} />
+        </Field>
+        <Field label="Ngày sinh">
+          <input className={inputClass} onChange={(event) => onChange({ ...form, dateOfBirth: event.target.value })} type="date" value={form.dateOfBirth} />
+        </Field>
+        <Field label="Vai trò">
+          <select className={inputClass} onChange={(event) => onChange({ ...form, role: event.target.value as AssignableRole })} value={form.role}>
+            {assignableRoles.filter((role) => canSelectRole(actorRole, role)).map((role) => (
+              <option key={role} value={role}>
+                {roleLabels[role]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+    );
+  }
+}
+
+function PermissionChecks({ form, onChange }: { form: UserForm; onChange: (next: UserForm) => void }) {
+  return (
+    <fieldset className="space-y-3">
+      <legend className="text-sm font-bold text-ink">Phân quyền</legend>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {BUSINESS_PERMISSION_OPTIONS.map((option) => {
+          const checked = form.permissions[option.module]?.includes(option.action) ?? false;
+          return (
+            <label className="flex min-h-10 items-center gap-2 rounded-lg border border-divider bg-canvas/50 px-3 py-2 text-sm text-ink/80" key={`${option.module}-${option.action}`}>
+              <input checked={checked} className="h-4 w-4 accent-brand-600" onChange={() => onChange({ ...form, permissions: togglePermission(form.permissions, option) })} type="checkbox" />
+              <span>{option.label}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function togglePermission(permissions: PermissionSet, option: PermissionOption): PermissionSet {
+  const current = permissions[option.module] ?? [];
+  const nextActions = current.includes(option.action)
+    ? current.filter((action) => action !== option.action)
+    : [...current, option.action];
+  const next = { ...permissions };
+  if (nextActions.length) next[option.module] = nextActions;
+  else delete next[option.module];
+  return next;
+}
+
+function toUserInput(form: UserForm, includeCredentials: boolean) {
+  return {
+    ...(includeCredentials ? { email: form.email.trim(), password: form.password } : {}),
+    fullName: form.fullName.trim() || null,
+    dateOfBirth: form.dateOfBirth || null,
+    role: form.role,
+    permissions: form.permissions,
+  };
+}
+
+const inputClass = "mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400 disabled:bg-canvas disabled:text-muted";
+
+function Field({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <label className="block text-sm font-medium text-ink/80">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+function SectionTitle({ icon, title }: { icon: ReactNode; title: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-brand-500">{icon}</span>
+      <h2 className="font-bold text-ink">{title}</h2>
+    </div>
+  );
+}
+
+function MessageBox({ children, tone }: { children: ReactNode; tone: "success" | "error" }) {
+  const classes =
+    tone === "success"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      : "border-red-200 bg-red-50 text-red-700";
+
+  return (
+    <p className={`rounded-lg border px-3 py-2 text-sm ${classes}`} role={tone === "success" ? "status" : "alert"}>
+      {children}
+    </p>
+  );
+}
+
+function errorText(caught: unknown, fallback: string): string {
+  return caught instanceof Error ? caught.message : fallback;
+}

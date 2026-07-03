@@ -9,6 +9,7 @@ import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { RegisterPage } from "../pages/RegisterPage";
+import { UsersPage } from "../pages/UsersPage";
 import { RequireAuth } from "../shared/auth/RequireAuth";
 
 function ProtectedPage({ children }: { children: ReactNode }) {
@@ -73,6 +74,14 @@ export function AppRoutes() {
           </ProtectedPage>
         }
         path="/shipping-providers"
+      />
+      <Route
+        element={
+          <ProtectedPage>
+            <UsersPage />
+          </ProtectedPage>
+        }
+        path="/users"
       />
       <Route
         element={
