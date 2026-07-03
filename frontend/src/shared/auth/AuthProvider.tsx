@@ -1,12 +1,16 @@
 import type { Session, User } from "@supabase/supabase-js";
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { userService } from "../../services/userService";
+import type { UserProfile } from "./permissions";
 import { supabase } from "./supabase";
 
 type AuthContextValue = {
   session: Session | null;
   user: User | null;
+  profile: UserProfile | null;
   isLoading: boolean;
+  refreshProfile(): Promise<void>;
   login(email: string, password: string): Promise<void>;
   register(email: string, password: string): Promise<void>;
   logout(): Promise<void>;
@@ -20,56 +24,81 @@ function throwIfAuthError(error: { message: string } | null): void {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const loadId = useRef(0);
+
+  const applySession = useCallback(async (nextSession: Session | null) => {
+    const currentLoad = ++loadId.current;
+    setIsLoading(true);
+    setSession(nextSession);
+
+    try {
+      const nextProfile = nextSession ? await userService.me() : null;
+      if (currentLoad !== loadId.current) return;
+      setProfile(nextProfile);
+    } finally {
+      if (currentLoad === loadId.current) setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
 
     supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
-      setSession(data.session);
-      setIsLoading(false);
+      void applySession(data.session);
     });
 
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setIsLoading(false);
+      if (!mounted) return;
+      void applySession(nextSession);
     });
 
     return () => {
       mounted = false;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [applySession]);
+
+  const refreshProfile = useCallback(async () => {
+    if (!session) {
+      setProfile(null);
+      return;
+    }
+    setProfile(await userService.me());
+  }, [session]);
 
   const login = useCallback(async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     throwIfAuthError(error);
-    setSession(data.session);
-  }, []);
+    await applySession(data.session);
+  }, [applySession]);
 
   const register = useCallback(async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signUp({ email, password });
     throwIfAuthError(error);
-    setSession(data.session);
-  }, []);
+    await applySession(data.session);
+  }, [applySession]);
 
   const logout = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
     throwIfAuthError(error);
-    setSession(null);
-  }, []);
+    await applySession(null);
+  }, [applySession]);
 
   const value = useMemo(
     () => ({
       session,
       user: session?.user ?? null,
+      profile,
       isLoading,
+      refreshProfile,
       login,
       register,
       logout,
     }),
-    [isLoading, login, logout, register, session],
+    [isLoading, login, logout, profile, refreshProfile, register, session],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

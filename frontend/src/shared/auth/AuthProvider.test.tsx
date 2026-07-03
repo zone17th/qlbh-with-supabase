@@ -14,10 +14,18 @@ const authMocks = vi.hoisted(() => ({
   signUp: vi.fn(),
 }));
 
+const userServiceMocks = vi.hoisted(() => ({
+  me: vi.fn(),
+}));
+
 vi.mock("./supabase", () => ({
   supabase: {
     auth: authMocks,
   },
+}));
+
+vi.mock("../../services/userService", () => ({
+  userService: userServiceMocks,
 }));
 
 function makeSession(email = "admin@example.com"): Session {
@@ -31,6 +39,17 @@ function makeSession(email = "admin@example.com"): Session {
   };
 }
 
+function makeProfile(email = "admin@example.com") {
+  return {
+    id: "user-1",
+    email,
+    role: "admin",
+    full_name: "Admin User",
+    date_of_birth: null,
+    permissions: {},
+  };
+}
+
 function Probe() {
   const auth = useAuth();
 
@@ -38,6 +57,7 @@ function Probe() {
     <div>
       <div data-testid="loading">{String(auth.isLoading)}</div>
       <div data-testid="email">{auth.user?.email ?? "none"}</div>
+      <div data-testid="profile-email">{auth.profile?.email ?? "none"}</div>
       <button onClick={() => auth.login("admin@example.com", "secret")}>login</button>
       <button onClick={() => auth.register("new@example.com", "secret")}>register</button>
       <button onClick={() => auth.logout()}>logout</button>
@@ -59,9 +79,10 @@ describe("AuthProvider", () => {
     authMocks.signInWithPassword.mockResolvedValue({ data: { session: makeSession() }, error: null });
     authMocks.signOut.mockResolvedValue({ error: null });
     authMocks.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    userServiceMocks.me.mockResolvedValue(makeProfile());
   });
 
-  it("restores the current Supabase session", async () => {
+  it("restores the current Supabase session and profile", async () => {
     render(
       <AuthProvider>
         <Probe />
@@ -70,6 +91,8 @@ describe("AuthProvider", () => {
 
     await waitFor(() => expect(screen.getByTestId("loading")).toHaveTextContent("false"));
     expect(screen.getByTestId("email")).toHaveTextContent("admin@example.com");
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com");
+    expect(userServiceMocks.me).toHaveBeenCalled();
   });
 
   it("calls Supabase login, register, and logout", async () => {
