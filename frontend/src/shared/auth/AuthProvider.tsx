@@ -27,20 +27,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const loadId = useRef(0);
+  const sessionRef = useRef<Session | null>(null);
+
+  const setCurrentSession = useCallback((nextSession: Session | null) => {
+    sessionRef.current = nextSession;
+    setSession(nextSession);
+  }, []);
 
   const applySession = useCallback(async (nextSession: Session | null) => {
     const currentLoad = ++loadId.current;
     setIsLoading(true);
-    setSession(nextSession);
+    setCurrentSession(null);
+    setProfile(null);
+
+    if (!nextSession) {
+      setIsLoading(false);
+      return;
+    }
 
     try {
-      const nextProfile = nextSession ? await userService.me() : null;
+      const nextProfile = await userService.me();
       if (currentLoad !== loadId.current) return;
       setProfile(nextProfile);
+      setCurrentSession(nextSession);
+    } catch (error) {
+      if (currentLoad !== loadId.current) return;
+      await supabase.auth.signOut().catch(() => undefined);
     } finally {
       if (currentLoad === loadId.current) setIsLoading(false);
     }
-  }, []);
+  }, [setCurrentSession]);
 
   useEffect(() => {
     let mounted = true;
@@ -66,8 +82,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return;
     }
-    setProfile(await userService.me());
-  }, [session]);
+    const currentLoad = ++loadId.current;
+    const userId = session.user.id;
+    try {
+      const nextProfile = await userService.me();
+      if (currentLoad === loadId.current && sessionRef.current?.user.id === userId) {
+        setProfile(nextProfile);
+      }
+    } catch (error) {
+      if (currentLoad !== loadId.current || sessionRef.current?.user.id !== userId) return;
+      setCurrentSession(null);
+      setProfile(null);
+      await supabase.auth.signOut().catch(() => undefined);
+    }
+  }, [session, setCurrentSession]);
 
   const login = useCallback(async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });

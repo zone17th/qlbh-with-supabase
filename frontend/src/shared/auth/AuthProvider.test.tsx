@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Session, User } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,6 +50,14 @@ function makeProfile(email = "admin@example.com") {
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
 function Probe() {
   const auth = useAuth();
 
@@ -61,6 +69,7 @@ function Probe() {
       <button onClick={() => auth.login("admin@example.com", "secret")}>login</button>
       <button onClick={() => auth.register("new@example.com", "secret")}>register</button>
       <button onClick={() => auth.logout()}>logout</button>
+      <button onClick={() => auth.refreshProfile()}>refresh</button>
     </div>
   );
 }
@@ -93,6 +102,69 @@ describe("AuthProvider", () => {
     expect(screen.getByTestId("email")).toHaveTextContent("admin@example.com");
     expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com");
     expect(userServiceMocks.me).toHaveBeenCalled();
+  });
+
+  it("does not expose restored session before profile loads", async () => {
+    const restore = deferred<ReturnType<typeof makeProfile>>();
+    userServiceMocks.me.mockReturnValueOnce(restore.promise);
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(userServiceMocks.me).toHaveBeenCalled());
+    expect(screen.getByTestId("loading")).toHaveTextContent("true");
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("none");
+
+    await act(async () => {
+      restore.resolve(makeProfile());
+      await restore.promise;
+    });
+
+    await waitFor(() => expect(screen.getByTestId("loading")).toHaveTextContent("false"));
+    expect(screen.getByTestId("email")).toHaveTextContent("admin@example.com");
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com");
+  });
+
+  it("signs out and clears restored session when profile loading fails", async () => {
+    userServiceMocks.me.mockRejectedValueOnce(new Error("profile failed"));
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("loading")).toHaveTextContent("false"));
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("none");
+    expect(authMocks.signOut).toHaveBeenCalled();
+  });
+
+  it("does not let a slow refresh overwrite profile after logout", async () => {
+    const user = userEvent.setup();
+    const refresh = deferred<ReturnType<typeof makeProfile>>();
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com"));
+    userServiceMocks.me.mockReturnValueOnce(refresh.promise);
+
+    await user.click(screen.getByRole("button", { name: "refresh" }));
+    await user.click(screen.getByRole("button", { name: "logout" }));
+    await act(async () => {
+      refresh.resolve(makeProfile("stale@example.com"));
+      await refresh.promise;
+    });
+
+    expect(screen.getByTestId("email")).toHaveTextContent("none");
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("none");
   });
 
   it("calls Supabase login, register, and logout", async () => {

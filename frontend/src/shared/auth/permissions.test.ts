@@ -28,6 +28,18 @@ describe("permissions", () => {
     expect(hasPermission(staff, "statistics", "read")).toBe(false);
   });
 
+  it("allows default staff grants", () => {
+    const staff = profile({ role: "staff", permissions: {} });
+
+    expect(hasPermission(staff, "catalog", "read")).toBe(true);
+    expect(hasPermission(staff, "orders", "read")).toBe(true);
+    expect(hasPermission(staff, "orders", "create")).toBe(true);
+    expect(hasPermission(staff, "orders", "update")).toBe(true);
+    expect(hasPermission(staff, "orders", "update_status")).toBe(true);
+    expect(hasPermission(staff, "inventory", "read")).toBe(true);
+    expect(hasPermission(staff, "shipping", "read")).toBe(true);
+  });
+
   it("allows custom staff actions only", () => {
     const staff = profile({
       role: "staff",
