@@ -10,6 +10,16 @@ describe("vite env configuration", () => {
     expect(configSource).toMatch(/envDir:\s*["']\.\.["']/);
   });
 
+  it("maps existing Supabase env names to frontend VITE env without exposing every Supabase secret", () => {
+    const configSource = readFileSync(join(process.cwd(), "vite.config.ts"), "utf8");
+
+    expect(configSource).toContain('loadEnv(mode, "..", "")');
+    expect(configSource).toContain('env.VITE_SUPABASE_URL ?? env.SUPABASE_URL');
+    expect(configSource).toContain('env.VITE_SUPABASE_ANON_KEY ?? env.SUPABASE_ANON_KEY');
+    expect(configSource).not.toContain('envPrefix: "SUPABASE_"');
+    expect(configSource).not.toContain("envPrefix: ['VITE_', 'SUPABASE_']");
+  });
+
   it("documents Supabase frontend auth variables", () => {
     const envExample = readFileSync(join(process.cwd(), "..", ".env.example"), "utf8");
 
