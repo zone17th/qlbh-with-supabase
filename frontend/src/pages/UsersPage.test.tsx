@@ -134,7 +134,14 @@ describe("UsersPage", () => {
     expect(screen.queryByRole("heading", { name: "Chỉnh sửa người dùng" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Reset mật khẩu" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Thêm mới người dùng" }));
+    const createButton = screen.getByRole("button", { name: "Thêm mới người dùng" });
+    const mobileCreateButton = screen.getByRole("button", { name: "Thêm mới người dùng trên mobile" });
+
+    expect(createButton).toHaveClass("hidden", "sm:inline-flex", "sm:w-56");
+    expect(mobileCreateButton).toHaveClass("bottom-28", "mobile-create-fab", "sm:hidden");
+    expect(within(mobileCreateButton).getByText("Thêm người dùng")).toHaveClass("mobile-create-fab__label");
+
+    await user.click(mobileCreateButton);
     let dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Thêm mới người dùng" })).toBeInTheDocument();
     expect(dialog.parentElement).toHaveClass("z-[70]", "py-4", "sm:py-6");

@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const catalogMocks = vi.hoisted(() => ({
@@ -63,5 +64,24 @@ describe("OrdersPage", () => {
     expect(searchButton).toHaveClass("whitespace-nowrap");
     expect(resetButton).toHaveClass("w-12");
     expect(within(resetButton).getByText("Làm mới")).toHaveClass("hidden", "sm:inline");
+  });
+
+  it("uses a fixed desktop create width and a mobile create FAB", async () => {
+    const user = userEvent.setup();
+    mockOrdersPageData();
+
+    render(<OrdersPage />);
+
+    const createButton = screen.getByRole("button", { name: "Tạo đơn hàng mới" });
+    const mobileCreateButton = screen.getByRole("button", { name: "Tạo đơn hàng mới trên mobile" });
+
+    expect(createButton).toHaveClass("hidden", "sm:flex", "sm:w-56");
+    expect(mobileCreateButton).toHaveClass("bottom-28", "mobile-create-fab", "sm:hidden");
+    expect(within(mobileCreateButton).getByText("Tạo đơn hàng")).toHaveClass("mobile-create-fab__label");
+
+    await user.click(mobileCreateButton);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tạo Đơn hàng mới" })).toBeInTheDocument();
   });
 });

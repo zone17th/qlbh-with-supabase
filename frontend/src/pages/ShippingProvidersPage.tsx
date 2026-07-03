@@ -2,6 +2,7 @@ import { Trash2, Search, Save, RefreshCw, Plus, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
+import { MobileCreateFab } from "../components/MobileCreateFab";
 import { Pagination } from "../components/Pagination";
 import { shippingService } from "../services/shippingService";
 import type { ShippingProvider } from "../types/models";
@@ -133,14 +134,17 @@ export function ShippingProvidersPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="mb-4">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Đơn vị giao hàng</h1>
-        <p className="mt-1 text-xs md:text-sm text-muted">Đơn vị giao hàng và danh sách shipper.</p>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Đơn vị giao hàng</h1>
+          <p className="mt-1 text-xs md:text-sm text-muted">Đơn vị giao hàng và danh sách shipper.</p>
+        </div>
+        <button onClick={openCreate} className="hidden h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all hover:bg-brand-700 sm:inline-flex sm:w-56" type="button">
+          <Plus size={16} /> Tạo đơn vị
+        </button>
       </div>
 
-      <button onClick={openCreate} className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all hover:bg-brand-700" type="button">
-        <Plus size={16} /> Tạo đơn vị
-      </button>
+      <MobileCreateFab ariaLabel="Tạo đơn vị trên mobile" label="Tạo đơn vị" onClick={openCreate} />
 
       {/* Search */}
       <div className="bg-white rounded-lg shadow-soft-md p-4 md:p-5">

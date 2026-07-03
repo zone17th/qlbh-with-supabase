@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
+import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
 import { catalogService } from "../services/catalogService";
@@ -37,8 +38,12 @@ export function InventoryPage() {
   const [summary, setSummary] = useState<InventorySummary[]>([]);
   const [transactions, setTransactions] = useState<InventoryTransaction[]>([]);
   const [summaryPage, setSummaryPage] = useState(0);
+  const [summaryPageSize, setSummaryPageSize] = useState(20);
+  const [summaryTotalElements, setSummaryTotalElements] = useState(0);
   const [summaryTotalPages, setSummaryTotalPages] = useState(0);
   const [page, setPage] = useState(0);
+  const [transactionPageSize, setTransactionPageSize] = useState(20);
+  const [transactionTotalElements, setTransactionTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
 
   // Summary Filters
@@ -122,13 +127,14 @@ export function InventoryPage() {
     try {
       const result = await inventoryService.summary({
         page: reset ? 0 : summaryPage,
-        size: 20,
+        size: summaryPageSize,
         productId: reset ? undefined : (sumProductId ? Number(sumProductId) : undefined),
         variantName: reset ? undefined : sumVariantName || undefined,
         hasRemainingStock: reset ? undefined : sumHasStock || undefined,
         hasAvailable: reset ? undefined : sumHasAvailable || undefined,
       });
       setSummary(result.items);
+      setSummaryTotalElements(result.totalElements);
       setSummaryTotalPages(result.totalPages);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -142,7 +148,7 @@ export function InventoryPage() {
     try {
       const result = await inventoryService.transactions({
         page: reset ? 0 : page,
-        size: 20,
+        size: transactionPageSize,
         type: reset ? undefined : txType || undefined,
         productId: reset ? undefined : (txProductId ? Number(txProductId) : undefined),
         variantName: reset ? undefined : txVariantName || undefined,
@@ -150,6 +156,7 @@ export function InventoryPage() {
         dateTo: reset ? undefined : txDateTo || undefined,
       });
       setTransactions(result.items);
+      setTransactionTotalElements(result.totalElements);
       setTotalPages(result.totalPages);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -165,12 +172,12 @@ export function InventoryPage() {
   useEffect(() => {
     void loadSummary();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summaryPage]);
+  }, [summaryPage, summaryPageSize]);
 
   useEffect(() => {
     void loadTransactions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+  }, [page, transactionPageSize]);
 
   useEffect(() => {
     if (error) {
@@ -251,6 +258,11 @@ export function InventoryPage() {
     else setSummaryPage(0);
   }
 
+  function handleSummaryPageSizeChange(size: number) {
+    setSummaryPageSize(size);
+    setSummaryPage(0);
+  }
+
   function handleResetSummary() {
     setSumProductId("");
     setSumVariantName("");
@@ -264,6 +276,11 @@ export function InventoryPage() {
   function handleSearchTx() {
     if (page === 0) void loadTransactions();
     else setPage(0);
+  }
+
+  function handleTransactionPageSizeChange(size: number) {
+    setTransactionPageSize(size);
+    setPage(0);
   }
 
   function handleResetTx() {
@@ -300,7 +317,7 @@ export function InventoryPage() {
         </div>
         <div className="relative hidden sm:block">
           <button
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 sm:w-56"
             onClick={openInventoryModal}
             type="button"
           >
@@ -315,14 +332,7 @@ export function InventoryPage() {
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>
       )}
 
-      <button
-        aria-label="Tạo giao dịch kho trên mobile"
-        className="fixed bottom-24 right-4 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-soft-lg shadow-brand-500/30 transition hover:bg-brand-700 sm:hidden"
-        onClick={openInventoryModal}
-        type="button"
-      >
-        <Plus size={24} />
-      </button>
+      <MobileCreateFab ariaLabel="Tạo giao dịch kho trên mobile" label="Nhập/xuất kho" onClick={openInventoryModal} />
 
       {/* TOP SECTION: Form with Tabs */}
       {inventoryModal && (
@@ -638,7 +648,16 @@ export function InventoryPage() {
                 </div>
               </>
             )}
-            {summary.length > 0 && <Pagination page={summaryPage} totalPages={summaryTotalPages} onChange={setSummaryPage} />}
+            {summary.length > 0 && (
+              <Pagination
+                page={summaryPage}
+                pageSize={summaryPageSize}
+                totalElements={summaryTotalElements}
+                totalPages={summaryTotalPages}
+                onChange={setSummaryPage}
+                onPageSizeChange={handleSummaryPageSizeChange}
+              />
+            )}
           </div>
         </DataState>
         </>
@@ -767,7 +786,16 @@ export function InventoryPage() {
                 </div>
               </>
             )}
-            {transactions.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
+            {transactions.length > 0 && (
+              <Pagination
+                page={page}
+                pageSize={transactionPageSize}
+                totalElements={transactionTotalElements}
+                totalPages={totalPages}
+                onChange={setPage}
+                onPageSizeChange={handleTransactionPageSizeChange}
+              />
+            )}
           </div>
         </DataState>
       </>

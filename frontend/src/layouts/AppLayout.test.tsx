@@ -63,6 +63,7 @@ describe("AppLayout", () => {
 
     const mobileNav = screen.getByRole("navigation", { name: "Điều hướng di động" });
     expect(mobileNav).toHaveClass("fixed", "bottom-0", "xl:hidden");
+    expect(screen.getByText("Page content").parentElement).toHaveClass("pb-[calc(184px+env(safe-area-inset-bottom))]");
     expect(screen.getAllByRole("link", { name: /Đơn vị giao hàng/ }).at(-1)).toHaveAttribute(
       "href",
       "/shipping-providers",

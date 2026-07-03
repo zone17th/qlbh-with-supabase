@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
+import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
 import { StatusBadge } from "../components/StatusBadge";
@@ -216,6 +217,14 @@ export function OrdersPage() {
     setIsModalOpen(true);
   }
 
+  function openCreateOrderModal() {
+    setForm(emptyOrder);
+    setIsReadOnly(false);
+    setFormError(null);
+    setHasSubmitted(false);
+    setIsModalOpen(true);
+  }
+
   async function remove(order: Order) {
     if (!window.confirm("Xóa đơn hàng này?")) return;
     try {
@@ -278,17 +287,21 @@ export function OrdersPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="mb-4">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Quản lý Đơn hàng</h1>
-        <p className="mt-1 text-xs md:text-sm text-muted">Theo dõi vận chuyển, quản lý trạng thái và chỉnh sửa đơn hàng</p>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Quản lý Đơn hàng</h1>
+          <p className="mt-1 text-xs md:text-sm text-muted">Theo dõi vận chuyển, quản lý trạng thái và chỉnh sửa đơn hàng</p>
+        </div>
+        <button
+          onClick={openCreateOrderModal}
+          className="hidden h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition-all hover:bg-brand-700 sm:flex sm:w-56"
+          type="button"
+        >
+          <Plus size={16} /> Tạo đơn hàng mới
+        </button>
       </div>
 
-      <button 
-        onClick={() => { setForm(emptyOrder); setIsReadOnly(false); setFormError(null); setHasSubmitted(false); setIsModalOpen(true); }}
-        className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap"
-      >
-        <Plus size={16} /> Tạo đơn hàng mới
-      </button>
+      <MobileCreateFab ariaLabel="Tạo đơn hàng mới trên mobile" label="Tạo đơn hàng" onClick={openCreateOrderModal} />
 
       {/* Error */}
       {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>}

@@ -39,7 +39,7 @@ describe("CatalogPage", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Thêm sản phẩm mới" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Thêm sản phẩm" }));
+    await user.click(screen.getByRole("button", { name: "Thêm mới sản phẩm/danh mục" }));
 
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Thêm sản phẩm mới" })).toBeInTheDocument();
@@ -62,13 +62,40 @@ describe("CatalogPage", () => {
 
     render(<CatalogPage />);
 
-    await user.click(screen.getByRole("button", { name: "🏷️ Danh mục" }));
+    await user.click(screen.getByRole("tab", { name: "Danh mục" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Thêm danh mục mới" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Thêm danh mục" }));
+    await user.click(screen.getByRole("button", { name: "Thêm mới sản phẩm/danh mục" }));
 
     const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Thêm danh mục mới" })).toBeInTheDocument();
+  });
+
+  it("places the add action in the page header and lets the modal switch type", async () => {
+    const user = userEvent.setup();
+    mockCatalogData();
+
+    render(<CatalogPage />);
+
+    const createButton = screen.getByRole("button", { name: "Thêm mới sản phẩm/danh mục" });
+    const mobileCreateButton = screen.getByRole("button", { name: "Thêm mới sản phẩm/danh mục trên mobile" });
+    const catalogCard = screen.getByRole("tab", { name: "Sản phẩm" }).closest(".bg-white");
+
+    expect(createButton).toHaveClass("sm:w-56");
+    expect(mobileCreateButton).toHaveClass("bottom-28", "mobile-create-fab", "sm:hidden");
+    expect(within(mobileCreateButton).getByText("Sản phẩm/danh mục")).toHaveClass("mobile-create-fab__label");
+    expect(catalogCard).toBeTruthy();
+    expect(catalogCard?.contains(createButton)).toBe(false);
+
+    await user.click(createButton);
+
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Thêm sản phẩm mới" })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("tab", { name: "Danh mục" }));
+
+    dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Thêm danh mục mới" })).toBeInTheDocument();
   });
 });

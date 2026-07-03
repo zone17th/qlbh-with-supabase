@@ -77,6 +77,19 @@ describe("InventoryPage", () => {
     expect(screen.getByText("Trang 1 / 2")).toBeInTheDocument();
   });
 
+  it("reloads inventory summary with a custom page size", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Số dòng mỗi trang" }), "50");
+
+    await waitFor(() => expect(inventoryMocks.summary).toHaveBeenCalledWith(expect.objectContaining({ page: 0, size: 50 })));
+  });
+
   it("shows inventory summary and transaction history as separate tabs", async () => {
     const user = userEvent.setup();
     mockInventoryPageData();
@@ -118,7 +131,14 @@ describe("InventoryPage", () => {
 
     expect(screen.queryByRole("button", { name: "Làm mới biểu mẫu nhập kho" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Tạo giao dịch kho" }));
+    const createButton = screen.getByRole("button", { name: "Tạo giao dịch kho" });
+    const mobileCreateButton = screen.getByRole("button", { name: "Tạo giao dịch kho trên mobile" });
+
+    expect(createButton).toHaveClass("sm:w-56");
+    expect(mobileCreateButton).toHaveClass("bottom-28", "mobile-create-fab", "sm:hidden");
+    expect(within(mobileCreateButton).getByText("Nhập/xuất kho")).toHaveClass("mobile-create-fab__label");
+
+    await user.click(createButton);
 
     let dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Nhập kho" })).toBeInTheDocument();

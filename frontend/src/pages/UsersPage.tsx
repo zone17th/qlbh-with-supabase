@@ -2,6 +2,7 @@ import { KeyRound, RefreshCw, Save, ShieldCheck, UserPlus, Users } from "lucide-
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { AppModal } from "../components/AppModal";
+import { MobileCreateFab } from "../components/MobileCreateFab";
 import { userService } from "../services/userService";
 import { canManageUsers, DEFAULT_STAFF_PERMISSIONS, type AppRole, type PermissionAction, type PermissionModule, type PermissionSet, type UserProfile } from "../shared/auth/permissions";
 import { useAuth } from "../shared/auth/useAuth";
@@ -221,11 +222,13 @@ export function UsersPage() {
             Thêm mới tài khoản, cập nhật vai trò và phân quyền nghiệp vụ.
           </p>
         </div>
-        <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 sm:w-auto" onClick={openCreateModal} type="button">
+        <button className="hidden h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 sm:inline-flex sm:w-56" onClick={openCreateModal} type="button">
           <UserPlus size={18} />
           Thêm mới người dùng
         </button>
       </div>
+
+      <MobileCreateFab ariaLabel="Thêm mới người dùng trên mobile" label="Thêm người dùng" onClick={openCreateModal} />
 
       {message && <MessageBox tone={message.tone}>{message.text}</MessageBox>}
 

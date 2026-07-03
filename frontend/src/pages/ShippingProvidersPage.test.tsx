@@ -26,11 +26,28 @@ describe("ShippingProvidersPage", () => {
 
     render(<ShippingProvidersPage />);
 
-    const createButton = screen.getByRole("button", { name: /Tạo đơn vị/ });
+    const createButton = screen.getByRole("button", { name: "Tạo đơn vị" });
     const searchInput = screen.getByPlaceholderText("Tên đơn vị...");
 
     expect(createButton.compareDocumentPosition(searchInput)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByRole("button", { name: /Làm mới/ })).toBeInTheDocument();
+  });
+
+  it("places the create action in the page header like the users page", () => {
+    serviceMocks.list.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+
+    render(<ShippingProvidersPage />);
+
+    const heading = screen.getByRole("heading", { name: "Đơn vị giao hàng" });
+    const createButton = screen.getByRole("button", { name: "Tạo đơn vị" });
+    const mobileCreateButton = screen.getByRole("button", { name: "Tạo đơn vị trên mobile" });
+    const searchInput = screen.getByPlaceholderText("Tên đơn vị...");
+
+    expect(createButton).toHaveClass("hidden", "sm:inline-flex", "sm:w-56");
+    expect(mobileCreateButton).toHaveClass("bottom-28", "mobile-create-fab", "sm:hidden");
+    expect(within(mobileCreateButton).getByText("Tạo đơn vị")).toHaveClass("mobile-create-fab__label");
+    expect(heading.parentElement?.parentElement?.contains(createButton)).toBe(true);
+    expect(createButton.compareDocumentPosition(searchInput)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("opens the create form in a modal instead of rendering it inline", async () => {
@@ -42,7 +59,7 @@ describe("ShippingProvidersPage", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Tạo đơn vị giao hàng mới/ })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Tạo đơn vị/ }));
+    await user.click(screen.getByRole("button", { name: "Tạo đơn vị trên mobile" }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Tạo đơn vị giao hàng mới/ })).toBeInTheDocument();
@@ -61,7 +78,7 @@ describe("ShippingProvidersPage", () => {
     expect(filterReset).toHaveClass("w-12");
     expect(within(filterReset).getByText("Làm mới")).toHaveClass("hidden", "sm:inline");
 
-    await user.click(screen.getByRole("button", { name: /Tạo đơn vị/ }));
+    await user.click(screen.getByRole("button", { name: "Tạo đơn vị" }));
 
     const formReset = screen.getByRole("button", { name: "Làm mới biểu mẫu đơn vị giao hàng" });
     expect(formReset).toHaveClass("w-12");

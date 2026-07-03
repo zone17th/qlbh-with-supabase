@@ -99,7 +99,7 @@ export function AppLayout({ activePath, children }: Props) {
       </header>
 
       <main className="w-full min-w-0 pt-[calc(64px+env(safe-area-inset-top))] md:pt-[72px]">
-        <div className="p-4 pb-[calc(88px+env(safe-area-inset-bottom))] md:p-8 xl:pb-8 max-w-7xl mx-auto w-full animate-fade-in">{children}</div>
+        <div className="p-4 pb-[calc(184px+env(safe-area-inset-bottom))] md:p-8 xl:pb-8 max-w-7xl mx-auto w-full animate-fade-in">{children}</div>
       </main>
 
       <nav
