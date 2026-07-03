@@ -143,6 +143,30 @@ export function validateDateOfBirth(value: unknown): string | null {
   return dateOfBirth;
 }
 
+export function validateRequestPermissions(
+  role: AppRole,
+  value: unknown,
+  allowOmitted = true,
+): PermissionSet {
+  if (value === undefined && allowOmitted) return {};
+  if (
+    value === undefined || value === null || typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.getPrototypeOf(value) !== Object.prototype
+  ) {
+    badRequest("Quyền không hợp lệ");
+  }
+
+  const normalized = normalizePermissions(role, value);
+  if (
+    Object.keys(value as Record<string, unknown>).length > 0 &&
+    Object.keys(normalized).length === 0
+  ) {
+    badRequest("Quyền không hợp lệ");
+  }
+  return normalized;
+}
+
 export function buildCreateUserInput(body: PlainBody): CreateUserInput {
   const email = validateEmail(body.email);
   const password = validatePassword(body.password);
@@ -153,7 +177,11 @@ export function buildCreateUserInput(body: PlainBody): CreateUserInput {
     role,
     fullName: validateFullName(body.fullName),
     dateOfBirth: validateDateOfBirth(body.dateOfBirth),
-    permissions: normalizePermissions(role, body.permissions),
+    permissions: validateRequestPermissions(
+      role,
+      body.permissions,
+      !hasOwn(body, "permissions"),
+    ),
   };
 }
 
@@ -178,7 +206,11 @@ export function buildProfileUpdate(
     update.date_of_birth = validateDateOfBirth(body.dateOfBirth);
   }
   if (options.allowPermissions && hasOwn(body, "permissions")) {
-    update.permissions = normalizePermissions(role, body.permissions);
+    update.permissions = validateRequestPermissions(
+      role,
+      body.permissions,
+      false,
+    );
   }
   if (Object.keys(update).length === 0) {
     badRequest("Không có trường hợp lệ để cập nhật");

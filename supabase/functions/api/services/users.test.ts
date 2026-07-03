@@ -11,6 +11,7 @@ const {
   buildProfileUpdate,
   requirePlainBody,
   resolveManagedRole,
+  validateRequestPermissions,
   validateDateOfBirth,
   validateFullName,
 } = await import("./users.ts");
@@ -94,6 +95,40 @@ Deno.test("buildCreateUserInput normalizes local fields before auth creation", (
   );
 });
 
+Deno.test("validateRequestPermissions rejects malformed or unknown-only payloads", () => {
+  assertEquals(validateRequestPermissions("staff", undefined), {});
+  assertEquals(validateRequestPermissions("staff", {}), {});
+  assertEquals(
+    validateRequestPermissions("staff", { orders: ["read", "read"] }),
+    { orders: ["read"] },
+  );
+  assertThrows(
+    () => validateRequestPermissions("staff", []),
+    Error,
+    "Quyền không hợp lệ",
+  );
+  assertThrows(
+    () => validateRequestPermissions("staff", undefined, false),
+    Error,
+    "Quyền không hợp lệ",
+  );
+  assertThrows(
+    () => validateRequestPermissions("staff", { typo: ["read"] }),
+    Error,
+    "Quyền không hợp lệ",
+  );
+  assertThrows(
+    () => validateRequestPermissions("staff", { orders: ["nope"] }),
+    Error,
+    "Quyền không hợp lệ",
+  );
+  assertThrows(
+    () => validateRequestPermissions("staff", { users: ["read"] }),
+    Error,
+    "Quyền không hợp lệ",
+  );
+});
+
 Deno.test("buildProfileUpdate preserves omitted editable fields", () => {
   assertEquals(
     buildProfileUpdate({ fullName: "  A  " }, "staff"),
@@ -112,6 +147,15 @@ Deno.test("buildProfileUpdate preserves omitted editable fields", () => {
       role: "manager",
       permissions: { users: ["read"] },
     },
+  );
+  assertEquals(
+    buildProfileUpdate({ permissions: {} }, "staff"),
+    { permissions: {} },
+  );
+  assertThrows(
+    () => buildProfileUpdate({ permissions: { typo: ["read"] } }, "staff"),
+    Error,
+    "Quyền không hợp lệ",
   );
   assertThrows(
     () => buildProfileUpdate({ email: "new@example.com" }, "staff"),
