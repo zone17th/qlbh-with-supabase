@@ -245,6 +245,21 @@ describe("UsersPage", () => {
     expect(list).not.toHaveClass("min-h-[260px]");
     expect(list).toHaveClass("md:min-h-[260px]");
   });
+
+  it("selects all business permissions when creating a manager", async () => {
+    const user = userEvent.setup();
+    userServiceMocks.list.mockResolvedValue([]);
+
+    render(<UsersPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Thêm mới người dùng" }));
+    const dialog = screen.getByRole("dialog");
+    await user.selectOptions(within(dialog).getByLabelText("Vai trò"), "manager");
+
+    const permissionChecks = within(dialog).getAllByRole("checkbox");
+    expect(permissionChecks).toHaveLength(BUSINESS_PERMISSION_OPTIONS.length);
+    expect(permissionChecks.every((checkbox) => (checkbox as HTMLInputElement).checked)).toBe(true);
+  });
 });
 
 function expectStrongPassword(element: HTMLElement) {

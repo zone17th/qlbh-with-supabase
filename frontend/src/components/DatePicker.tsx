@@ -9,13 +9,17 @@ interface Props {
   onChange: (val: string) => void;
   disabled?: boolean;
   className?: string;
+  max?: string;
+  min?: string;
   placeholder?: string;
 }
 
-export function DatePicker({ value, onChange, disabled, className = "", placeholder = "dd/mm/yyyy" }: Props) {
+export function DatePicker({ value, onChange, disabled, className = "", max, min, placeholder = "dd/mm/yyyy" }: Props) {
   // Chuyển chuỗi yyyy-mm-dd thành Date object, nếu không hợp lệ thì trả về null
   const selectedDate = value ? parseISO(value) : null;
   const isValidDate = selectedDate && isValid(selectedDate);
+  const maxDate = max ? parseISO(max) : null;
+  const minDate = min ? parseISO(min) : null;
 
   return (
     <div className={`relative flex items-center ${className}`}>
@@ -28,10 +32,17 @@ export function DatePicker({ value, onChange, disabled, className = "", placehol
             onChange("");
           }
         }}
+        calendarClassName="app-date-picker-calendar"
         dateFormat="dd/MM/yyyy"
+        dropdownMode="select"
         locale={vi}
+        maxDate={maxDate && isValid(maxDate) ? maxDate : undefined}
+        minDate={minDate && isValid(minDate) ? minDate : undefined}
+        showMonthDropdown
+        showYearDropdown
         disabled={disabled}
         placeholderText={placeholder}
+        popperClassName="app-date-picker-popper"
         className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:bg-brand-100/40 disabled:cursor-not-allowed"
         wrapperClassName="w-full"
       />

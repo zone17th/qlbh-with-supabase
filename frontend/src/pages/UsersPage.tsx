@@ -3,11 +3,13 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "re
 
 import { AppModal } from "../components/AppModal";
 import { CredentialShareModal, type CredentialShareData } from "../components/CredentialShareModal";
+import { DatePicker } from "../components/DatePicker";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { PasswordInput } from "../components/PasswordInput";
 import { userService } from "../services/userService";
 import { canManageUsers, DEFAULT_STAFF_PERMISSIONS, type AppRole, type PermissionAction, type PermissionModule, type PermissionSet, type UserProfile } from "../shared/auth/permissions";
 import { useAuth } from "../shared/auth/useAuth";
+import { todayIsoDate } from "../utils/date";
 
 type AssignableRole = Extract<AppRole, "manager" | "staff">;
 type Message = { tone: "success" | "error"; text: string };
@@ -92,11 +94,21 @@ export const DEFAULT_USER_FORM: UserForm = {
   fullName: "",
   dateOfBirth: "",
   role: "staff",
-  permissions: DEFAULT_STAFF_PERMISSIONS,
+  permissions: permissionsForRole("staff"),
 };
 
 export function canSelectRole(actorRole: AppRole, targetRole: AppRole): boolean {
   return targetRole !== "admin" && (actorRole === "admin" || actorRole === "manager");
+}
+
+export function permissionsForRole(role: AssignableRole): PermissionSet {
+  if (role === "manager") {
+    return BUSINESS_PERMISSION_OPTIONS.reduce<PermissionSet>((permissions, option) => {
+      permissions[option.module] = [...(permissions[option.module] ?? []), option.action];
+      return permissions;
+    }, {});
+  }
+  return clonePermissionSet(DEFAULT_STAFF_PERMISSIONS);
 }
 
 export function generateStrongPassword(): string {
@@ -465,10 +477,10 @@ function UserFields({
         <input autoComplete="name" className={inputClass} onChange={(event) => onChange({ ...form, fullName: event.target.value })} type="text" value={form.fullName} />
       </Field>
       <Field label="Ngày sinh">
-        <input className={inputClass} onChange={(event) => onChange({ ...form, dateOfBirth: event.target.value })} type="date" value={form.dateOfBirth} />
+        <DatePicker className="mt-1" max={todayIsoDate()} onChange={(dateOfBirth) => onChange({ ...form, dateOfBirth })} value={form.dateOfBirth} />
       </Field>
       <Field label="Vai trò">
-        <select className={inputClass} onChange={(event) => onChange({ ...form, role: event.target.value as AssignableRole })} value={form.role}>
+        <select className={inputClass} onChange={(event) => { const role = event.target.value as AssignableRole; onChange({ ...form, role, permissions: permissionsForRole(role) }); }} value={form.role}>
           {assignableRoles.filter((role) => canSelectRole(actorRole, role)).map((role) => (
             <option key={role} value={role}>
               {roleLabels[role]}
@@ -523,6 +535,12 @@ function togglePermission(permissions: PermissionSet, option: PermissionOption):
   if (nextActions.length) next[option.module] = nextActions;
   else delete next[option.module];
   return next;
+}
+
+function clonePermissionSet(permissions: PermissionSet): PermissionSet {
+  return Object.fromEntries(
+    Object.entries(permissions).map(([module, actions]) => [module, [...(actions ?? [])]]),
+  ) as PermissionSet;
 }
 
 function toUserInput(form: UserForm, includeCredentials: boolean) {

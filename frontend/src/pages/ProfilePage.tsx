@@ -1,6 +1,7 @@
 import { KeyRound, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
+import { DatePicker } from "../components/DatePicker";
 import { PasswordInput } from "../components/PasswordInput";
 import { userService } from "../services/userService";
 import { useAuth } from "../shared/auth/useAuth";
@@ -154,11 +155,10 @@ export function ProfilePage() {
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 md:items-end">
               <label className="block text-sm font-medium text-ink/80">
                 Ngày sinh
-                <input
-                  className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
+                <DatePicker
+                  className="mt-1"
                   max={localDateInputValue(new Date())}
-                  onChange={(event) => setDateOfBirth(event.target.value)}
-                  type="date"
+                  onChange={setDateOfBirth}
                   value={dateOfBirth}
                 />
               </label>
