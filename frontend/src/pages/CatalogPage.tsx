@@ -1,4 +1,4 @@
-import { Plus, Save, Trash2, Search, RefreshCw } from "lucide-react";
+import { Pencil, Plus, Save, Trash2, Search, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DataState } from "../components/DataState";
 import { NumberInput } from "../components/NumberInput";
@@ -424,7 +424,38 @@ export function CatalogPage() {
 
                   {/* Product Table */}
                   <DataState loading={productLoading}>
-                    <div className="overflow-x-auto">
+                    <>
+                    <div className="md:hidden divide-y divide-divider">
+                      {products.map((product) => (
+                        <div key={product.id} className="p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="font-bold text-ink break-words">{product.name}</div>
+                              {product.note && <div className="text-xs text-muted italic break-words">{product.note}</div>}
+                            </div>
+                            <div className="flex shrink-0 gap-2">
+                              <button aria-label="Chỉnh sửa sản phẩm" onClick={() => editProduct(product)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors"><Pencil size={16} /></button>
+                              <button aria-label="Xóa sản phẩm" onClick={() => void removeProduct(product.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            <div><div className="text-xs text-muted">Danh mục</div><div className="font-medium text-ink break-words">{product.categoryName}</div></div>
+                            <div><div className="text-xs text-muted">Bảo hành</div><div className="font-medium text-ink">{product.warrantyMonths} tháng</div></div>
+                          </div>
+                          <div>
+                            <div className="text-xs text-muted mb-1">Phân loại</div>
+                            <div className="flex flex-wrap gap-1">
+                              {product.variants.map((v) => (
+                                <span key={v.variantName} className="px-2 py-0.5 bg-brand-50 text-brand-700 rounded text-xs border border-brand-100">
+                                  {v.variantName}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-sm min-w-[600px]">
                         <thead className="bg-canvas border-b border-divider">
                           <tr>
@@ -455,8 +486,8 @@ export function CatalogPage() {
                               <td className="px-6 py-4 text-center">{product.warrantyMonths} tháng</td>
                               <td className="px-6 py-4 text-center">
                                 <div className="flex justify-center gap-2">
-                                  <button onClick={() => editProduct(product)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors">✏️</button>
-                                  <button onClick={() => void removeProduct(product.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                                  <button aria-label="Chỉnh sửa sản phẩm" onClick={() => editProduct(product)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors"><Pencil size={16} /></button>
+                                  <button aria-label="Xóa sản phẩm" onClick={() => void removeProduct(product.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                                 </div>
                               </td>
                             </tr>
@@ -464,6 +495,7 @@ export function CatalogPage() {
                         </tbody>
                       </table>
                     </div>
+                    </>
                   </DataState>
 
                   {/* Pagination */}
@@ -542,7 +574,23 @@ export function CatalogPage() {
                 {/* Category Table */}
                 <DataState loading={categoryLoading}>
                 <div className="bg-white rounded-xl border border-divider overflow-hidden shadow-soft-sm">
-                  <div className="overflow-x-auto">
+                  <div className="md:hidden divide-y divide-divider">
+                    {categories.map((cat) => (
+                      <div key={cat.id} className="p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-bold text-ink break-words">{cat.name}</div>
+                            <div className="text-sm text-muted break-words">{cat.description || "-"}</div>
+                          </div>
+                          <div className="flex shrink-0 gap-2">
+                            <button aria-label="Chỉnh sửa danh mục" onClick={() => editCategory(cat)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors"><Pencil size={16} /></button>
+                            <button aria-label="Xóa danh mục" onClick={() => void removeCategory(cat.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-sm min-w-[500px]">
                       <thead className="bg-canvas border-b border-divider">
                         <tr>
@@ -558,8 +606,8 @@ export function CatalogPage() {
                             <td className="px-6 py-4 text-muted">{cat.description || "-"}</td>
                             <td className="px-6 py-4 text-center">
                               <div className="flex justify-center gap-2">
-                                <button onClick={() => editCategory(cat)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors">✏️</button>
-                                <button onClick={() => void removeCategory(cat.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                                <button aria-label="Chỉnh sửa danh mục" onClick={() => editCategory(cat)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors"><Pencil size={16} /></button>
+                                <button aria-label="Xóa danh mục" onClick={() => void removeCategory(cat.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                               </div>
                             </td>
                           </tr>

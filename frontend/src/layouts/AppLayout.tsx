@@ -1,5 +1,5 @@
-import { Bell, LogOut, Menu, X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Bell, LogOut } from "lucide-react";
+import { type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogoIcon } from "../components/LogoIcon";
 import { getFirstAllowedPath, getVisibleRoutes } from "../routes/routes";
@@ -15,7 +15,6 @@ export function AppLayout({ activePath, children }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, profile, user } = useAuth();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const currentPath = activePath || location.pathname;
   const visibleRoutes = getVisibleRoutes(profile);
   const homePath = getFirstAllowedPath(profile);
@@ -39,7 +38,7 @@ export function AppLayout({ activePath, children }: Props) {
     <div className="min-h-screen bg-canvas font-sans text-ink">
       <header className="fixed top-0 left-0 right-0 z-50 h-[calc(64px+env(safe-area-inset-top))] md:h-[72px] pt-safe bg-white border-b border-divider shadow-sm">
         <div className="h-full px-4 md:px-6 flex items-center gap-3">
-          <Link className="flex items-center gap-3 shrink-0" to={homePath} onClick={() => setIsMenuOpen(false)}>
+          <Link className="flex items-center gap-3 shrink-0" to={homePath}>
             <LogoIcon size={36} className="md:w-10 md:h-10 shrink-0 drop-shadow-md" />
             <div>
               <strong className="block text-base md:text-lg text-ink leading-tight">MiniSello</strong>
@@ -81,10 +80,7 @@ export function AppLayout({ activePath, children }: Props) {
             <button
               aria-label="Hồ sơ cá nhân"
               className="w-8 h-8 md:w-9 md:h-9 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white font-medium text-sm shadow-md"
-              onClick={() => {
-                setIsMenuOpen(false);
-                navigate("/profile");
-              }}
+              onClick={() => navigate("/profile")}
               title={email}
               type="button"
             >
@@ -98,48 +94,38 @@ export function AppLayout({ activePath, children }: Props) {
             >
               <LogOut size={20} />
             </button>
-            <button
-              aria-expanded={isMenuOpen}
-              aria-label={isMenuOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
-              className="xl:hidden p-2 text-muted hover:text-ink hover:bg-canvas rounded-full transition-colors"
-              onClick={() => setIsMenuOpen((value) => !value)}
-              type="button"
-            >
-              {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
           </div>
         </div>
-
-        {isMenuOpen && (
-          <nav
-            aria-label="Điều hướng di động"
-            className="xl:hidden border-t border-divider bg-white shadow-lg px-3 py-3 space-y-1 max-h-[calc(100vh-72px)] overflow-y-auto"
-          >
-            {visibleRoutes.map((route) => {
-              const Icon = route.icon;
-              const isActive = currentPath === route.path;
-              return (
-                <Link
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-canvas hover:text-ink"
-                  }`}
-                  key={route.path}
-                  onClick={() => setIsMenuOpen(false)}
-                  to={route.path}
-                >
-                  <Icon size={20} className={isActive ? "text-brand-600" : "text-disabled"} />
-                  {route.label}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
       </header>
 
       <main className="w-full min-w-0 pt-[calc(64px+env(safe-area-inset-top))] md:pt-[72px]">
-        <div className="p-4 md:p-8 max-w-7xl mx-auto w-full animate-fade-in">{children}</div>
+        <div className="p-4 pb-[calc(88px+env(safe-area-inset-bottom))] md:p-8 xl:pb-8 max-w-7xl mx-auto w-full animate-fade-in">{children}</div>
       </main>
+
+      <nav
+        aria-label="Điều hướng di động"
+        className="xl:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-divider bg-white/95 pb-safe shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur"
+      >
+        <div className="flex items-stretch gap-1 overflow-x-auto px-2 py-2">
+          {visibleRoutes.map((route) => {
+            const Icon = route.icon;
+            const isActive = currentPath === route.path;
+            return (
+              <Link
+                aria-current={isActive ? "page" : undefined}
+                className={`flex min-w-[72px] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-[10px] font-bold leading-tight transition-colors ${
+                  isActive ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-canvas hover:text-ink"
+                }`}
+                key={route.path}
+                to={route.path}
+              >
+                <Icon size={19} className={isActive ? "text-brand-600" : "text-disabled"} />
+                <span className="line-clamp-2">{route.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

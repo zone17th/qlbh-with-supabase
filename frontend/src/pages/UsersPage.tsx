@@ -14,6 +14,12 @@ type PermissionOption = {
   label: string;
 };
 
+type PermissionGroup = {
+  module: PermissionModule;
+  title: string;
+  options: PermissionOption[];
+};
+
 type UserForm = {
   email: string;
   password: string;
@@ -48,6 +54,20 @@ export const BUSINESS_PERMISSION_OPTIONS: PermissionOption[] = [
   { module: "sales", action: "delete", label: "Xóa giao dịch bán hàng" },
   { module: "statistics", action: "read", label: "Xem thống kê" },
 ];
+
+const PERMISSION_GROUP_DEFS: Array<Pick<PermissionGroup, "module" | "title">> = [
+  { module: "catalog", title: "Sản phẩm" },
+  { module: "inventory", title: "Kho" },
+  { module: "orders", title: "Đơn hàng" },
+  { module: "shipping", title: "Đơn vị giao hàng" },
+  { module: "sales", title: "Bán hàng" },
+  { module: "statistics", title: "Thống kê" },
+];
+
+export const PERMISSION_GROUPS: PermissionGroup[] = PERMISSION_GROUP_DEFS.map((group) => ({
+  ...group,
+  options: BUSINESS_PERMISSION_OPTIONS.filter((option) => option.module === group.module),
+}));
 
 const assignableRoles: AssignableRole[] = ["manager", "staff"];
 const roleLabels: Record<AppRole, string> = {
@@ -208,43 +228,71 @@ export function UsersPage() {
               </button>
             </div>
             <div className="max-h-[360px] overflow-auto rounded-xl border border-divider">
-              <table className="w-full min-w-[520px] text-sm">
-                <thead className="bg-canvas border-b border-divider">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-bold text-ink/80">Người dùng</th>
-                    <th className="px-4 py-3 text-left font-bold text-ink/80">Vai trò</th>
-                    <th className="px-4 py-3 text-center font-bold text-ink/80">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-divider">
-                  {users.map((user) => (
-                    <tr className={selectedUserId === user.id ? "bg-brand-50/70" : "hover:bg-canvas"} key={user.id}>
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-ink">{user.full_name || "Chưa có tên"}</div>
-                        <div className="text-xs text-muted">{user.email}</div>
-                      </td>
-                      <td className="px-4 py-3 text-muted">{roleLabels[user.role]}</td>
-                      <td className="px-4 py-3 text-center">
-                        <button
-                          className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
-                          disabled={!canSelectRole(actorRole, user.role)}
-                          onClick={() => setSelectedUserId(user.id)}
-                          type="button"
-                        >
-                          Chọn người dùng
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {!users.length && (
+              <div className="md:hidden divide-y divide-divider">
+                {users.map((user) => (
+                  <div className={selectedUserId === user.id ? "bg-brand-50/70 p-4" : "p-4"} key={user.id}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-ink break-words">{user.full_name || "Chưa có tên"}</div>
+                        <div className="text-xs text-muted break-words">{user.email}</div>
+                        <div className="mt-1 text-xs font-semibold text-brand-700">{roleLabels[user.role]}</div>
+                      </div>
+                      <button
+                        className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
+                        disabled={!canSelectRole(actorRole, user.role)}
+                        onClick={() => setSelectedUserId(user.id)}
+                        type="button"
+                      >
+                        Chọn
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {!users.length && (
+                  <div className="px-4 py-6 text-center text-muted">
+                    {isLoading ? "Đang tải..." : "Chưa có người dùng."}
+                  </div>
+                )}
+              </div>
+              <div className="hidden md:block">
+                <table className="w-full min-w-[520px] text-sm">
+                  <thead className="bg-canvas border-b border-divider">
                     <tr>
-                      <td className="px-4 py-6 text-center text-muted" colSpan={3}>
-                        {isLoading ? "Đang tải..." : "Chưa có người dùng."}
-                      </td>
+                      <th className="px-4 py-3 text-left font-bold text-ink/80">Người dùng</th>
+                      <th className="px-4 py-3 text-left font-bold text-ink/80">Vai trò</th>
+                      <th className="px-4 py-3 text-center font-bold text-ink/80">Thao tác</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-divider">
+                    {users.map((user) => (
+                      <tr className={selectedUserId === user.id ? "bg-brand-50/70" : "hover:bg-canvas"} key={user.id}>
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-ink">{user.full_name || "Chưa có tên"}</div>
+                          <div className="text-xs text-muted">{user.email}</div>
+                        </td>
+                        <td className="px-4 py-3 text-muted">{roleLabels[user.role]}</td>
+                        <td className="px-4 py-3 text-center">
+                          <button
+                            className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
+                            disabled={!canSelectRole(actorRole, user.role)}
+                            onClick={() => setSelectedUserId(user.id)}
+                            type="button"
+                          >
+                            Chọn người dùng
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {!users.length && (
+                      <tr>
+                        <td className="px-4 py-6 text-center text-muted" colSpan={3}>
+                          {isLoading ? "Đang tải..." : "Chưa có người dùng."}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
 
@@ -332,15 +380,30 @@ function UserFields({
 function PermissionChecks({ form, onChange }: { form: UserForm; onChange: (next: UserForm) => void }) {
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-bold text-ink">Phân quyền</legend>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {BUSINESS_PERMISSION_OPTIONS.map((option) => {
-          const checked = form.permissions[option.module]?.includes(option.action) ?? false;
+      <legend className="text-sm font-bold text-ink">Phân quyền nghiệp vụ</legend>
+      <div className="grid grid-cols-1 gap-3">
+        {PERMISSION_GROUPS.map((group) => {
+          const selectedCount = form.permissions[group.module]?.length ?? 0;
           return (
-            <label className="flex min-h-10 items-center gap-2 rounded-lg border border-divider bg-canvas/50 px-3 py-2 text-sm text-ink/80" key={`${option.module}-${option.action}`}>
-              <input checked={checked} className="h-4 w-4 accent-brand-600" onChange={() => onChange({ ...form, permissions: togglePermission(form.permissions, option) })} type="checkbox" />
-              <span>{option.label}</span>
-            </label>
+            <div className="rounded-xl border border-divider bg-canvas/40 p-3" key={group.module}>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-ink">{group.title}</h3>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-muted ring-1 ring-divider">
+                  {selectedCount}/{group.options.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {group.options.map((option) => {
+                  const checked = form.permissions[option.module]?.includes(option.action) ?? false;
+                  return (
+                    <label className="flex min-h-10 items-center gap-2 rounded-lg border border-divider bg-white px-3 py-2 text-sm text-ink/80" key={`${option.module}-${option.action}`}>
+                      <input checked={checked} className="h-4 w-4 accent-brand-600" onChange={() => onChange({ ...form, permissions: togglePermission(form.permissions, option) })} type="checkbox" />
+                      <span>{option.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </div>

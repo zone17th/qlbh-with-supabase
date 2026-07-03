@@ -1,4 +1,4 @@
-import { X, Trash2, Search, Save, RefreshCw, Plus, Check } from "lucide-react";
+import { X, Trash2, Search, Save, RefreshCw, Plus, Check, Pencil } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
@@ -340,7 +340,50 @@ export function OrdersPage() {
               <p>Chưa có đơn hàng nào. Hãy tạo một đơn hàng mới để bắt đầu.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="md:hidden divide-y divide-divider">
+              {orders.map((order) => (
+                <div key={order.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <button onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none break-words">
+                        {order.orderCode}
+                      </button>
+                      <div className="text-xs text-muted">{formatDate(order.saleDate)}</div>
+                    </div>
+                    <StatusBadge status={order.status} />
+                  </div>
+                  <div>
+                    <div className="font-medium text-ink break-words">{order.customerName}</div>
+                    <div className="text-xs text-muted">{order.customerPhone}</div>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="px-2 py-0.5 bg-brand-100/40 text-ink/80 rounded text-xs font-medium">{ORDER_TYPE_LABELS[order.orderType]}</span>
+                    <span className="font-bold text-ink">{formatMoney(order.totalAmount)}</span>
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-1 pt-2 border-t border-divider">
+                    {order.status === "CREATED" && (
+                      <button aria-label="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors text-xs"><Pencil size={16} /></button>
+                    )}
+                    {availableTransitions(order.orderType, order.status).map((status) => (
+                      <button
+                        key={status}
+                        onClick={() => void changeStatus(order, status)}
+                        className={`px-2 py-1 rounded text-xs font-medium transition-colors ${
+                          status === "CANCELLED"
+                            ? "bg-red-50 text-red-600 hover:bg-red-100"
+                            : "bg-brand-50 text-brand-600 hover:bg-brand-100"
+                        }`}
+                      >
+                        {ORDER_STATUS_LABELS[status]}
+                      </button>
+                    ))}
+                    <button aria-label="Xóa đơn hàng" onClick={() => void remove(order)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors text-xs"><Trash2 size={16} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-canvas border-b border-divider">
                   <tr>
@@ -373,7 +416,7 @@ export function OrdersPage() {
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap justify-center gap-1">
                           {order.status === "CREATED" && (
-                            <button onClick={() => edit(order)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors text-xs">✏️</button>
+                            <button aria-label="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors text-xs"><Pencil size={16} /></button>
                           )}
                           {availableTransitions(order.orderType, order.status).map((status) => (
                             <button
@@ -388,7 +431,7 @@ export function OrdersPage() {
                               {ORDER_STATUS_LABELS[status]}
                             </button>
                           ))}
-                          <button onClick={() => void remove(order)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors text-xs"><Trash2 size={16} /></button>
+                          <button aria-label="Xóa đơn hàng" onClick={() => void remove(order)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors text-xs"><Trash2 size={16} /></button>
                         </div>
                       </td>
                     </tr>
@@ -396,6 +439,7 @@ export function OrdersPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <Pagination page={page} totalPages={totalPages} onChange={setPage} />
         </div>
@@ -497,7 +541,77 @@ export function OrdersPage() {
                       </button>
                     )}
                   </div>
-                  <div className="bg-white rounded-xl border border-divider overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-divider overflow-hidden">
+                    <div className="md:hidden divide-y divide-divider">
+                      {form.items.map((item, index) => {
+                        const product = productById.get(item.productId);
+                        const lots = lotOptions[index] ?? [];
+                        const selectedLot = lots.find(l => l.id === item.importTransactionId);
+                        const stock = selectedLot ? selectedLot.sellableQuantity : 0;
+                        const lineTotal = Math.max(0, item.quantity * item.unitSalePrice - item.discountAmount);
+                        return (
+                          <div key={index} className="p-4 space-y-3">
+                            <div className="grid grid-cols-1 gap-3">
+                              <div>
+                                <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Sản phẩm</label>
+                                <select value={item.productId} onChange={(e) => updateItem(index, { productId: Number(e.target.value), variantName: "", importTransactionId: 0 })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_productId`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
+                                  <option value={0}>Chọn SP</option>
+                                  {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                </select>
+                                {fieldErrors[`item_${index}_productId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_productId`]}</div>}
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Phân loại</label>
+                                <select value={item.variantName} onChange={(e) => { updateItem(index, { variantName: e.target.value, importTransactionId: 0 }); void refreshLots(index, item.productId, e.target.value); }} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
+                                  <option value="">Chọn loại</option>
+                                  {product?.variants.map((v) => <option key={v.variantName} value={v.variantName}>{v.variantName}</option>)}
+                                </select>
+                                {fieldErrors[`item_${index}_variantName`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_variantName`]}</div>}
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Lô tham chiếu</label>
+                                <select value={item.importTransactionId ?? 0} onFocus={() => void refreshLots(index, item.productId, item.variantName)} onChange={(e) => updateItem(index, { importTransactionId: Number(e.target.value) })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_importTransactionId`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
+                                  <option value={0}>Chọn lô (Bắt buộc)</option>
+                                  {lots.map((o) => <option key={o.id} value={o.id}>#{o.id} - {o.batchCode || 'No batch'}</option>)}
+                                </select>
+                                {fieldErrors[`item_${index}_importTransactionId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_importTransactionId`]}</div>}
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Số lượng</label>
+                                <NumberInput min={0.000001} allowDecimals value={item.quantity} onChange={(val) => updateItem(index, { quantity: val })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-center ${fieldErrors[`item_${index}_quantity`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`} />
+                                {fieldErrors[`item_${index}_quantity`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_quantity`]}</div>}
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Đơn giá</label>
+                                <NumberInput min={0} value={item.unitSalePrice} onChange={(val) => updateItem(index, { unitSalePrice: val })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-right ${fieldErrors[`item_${index}_unitSalePrice`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`} />
+                                {fieldErrors[`item_${index}_unitSalePrice`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_unitSalePrice`]}</div>}
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-ink/80 mb-1 block">Giảm giá</label>
+                                <NumberInput min={0} value={item.discountAmount} onChange={(val) => updateItem(index, { discountAmount: val })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-right ${fieldErrors[`item_${index}_discountAmount`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`} />
+                                {fieldErrors[`item_${index}_discountAmount`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_discountAmount`]}</div>}
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-ink/80 mb-1 block">Bảo hành</label>
+                                <NumberInput min={0} value={item.warrantyMonths ?? ""} onChange={(val) => updateItem(index, { warrantyMonths: val || null })} placeholder="Tháng" className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-center" />
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 pt-2 border-t border-divider text-sm">
+                              <div className="text-muted">Tồn lô: <span className="font-semibold text-ink">{formatNumber(stock)}</span></div>
+                              <div className="font-bold text-ink">{formatMoney(lineTotal)}</div>
+                            </div>
+                            {!isReadOnly && (
+                              <div className="flex justify-end">
+                                <button aria-label="Xóa sản phẩm khỏi đơn" type="button" onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== index) })} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto">
                     <table className="min-w-[800px] w-full text-sm text-left">
                       <thead className="bg-canvas border-b border-divider">
                         <tr>
@@ -562,7 +676,7 @@ export function OrdersPage() {
                               <td className="p-2 text-right font-semibold text-ink">{formatMoney(lineTotal)}</td>
                               {!isReadOnly && (
                                 <td className="p-2 text-center">
-                                  <button type="button" onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== index) })} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                                  <button aria-label="Xóa sản phẩm khỏi đơn" type="button" onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== index) })} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                                 </td>
                               )}
                             </tr>
@@ -570,6 +684,7 @@ export function OrdersPage() {
                         })}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 </section>
 
@@ -587,7 +702,27 @@ export function OrdersPage() {
                     )}
                   </div>
                   {form.extraCosts.length > 0 && (
-                    <div className="bg-white rounded-xl border border-divider overflow-x-auto">
+                    <div className="bg-white rounded-xl border border-divider overflow-hidden">
+                      <div className="md:hidden divide-y divide-divider">
+                        {form.extraCosts.map((cost, index) => (
+                          <div key={index} className="p-4 space-y-3">
+                            <div>
+                              <label className="text-xs font-semibold text-ink/80 mb-1 block">Tên chi phí</label>
+                              <input placeholder="Tên chi phí" value={cost.costName} onChange={(e) => { const next = [...form.extraCosts]; next[index] = { ...cost, costName: e.target.value }; setForm({ ...form, extraCosts: next }); }} className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400" />
+                            </div>
+                            <div>
+                              <label className="text-xs font-semibold text-ink/80 mb-1 block">Số tiền</label>
+                              <NumberInput min={0} value={cost.amount} onChange={(val) => { const next = [...form.extraCosts]; next[index] = { ...cost, amount: val }; setForm({ ...form, extraCosts: next }); }} className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-right" />
+                            </div>
+                            {!isReadOnly && (
+                              <div className="flex justify-end">
+                                <button aria-label="Xóa chi phí phát sinh" type="button" onClick={() => setForm({ ...form, extraCosts: form.extraCosts.filter((_, i) => i !== index) })} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="hidden md:block overflow-x-auto">
                       <table className="min-w-[400px] w-full text-sm text-left">
                         <thead className="bg-canvas border-b border-divider">
                           <tr>
@@ -607,13 +742,14 @@ export function OrdersPage() {
                               </td>
                               {!isReadOnly && (
                                 <td className="p-2 text-center">
-                                  <button type="button" onClick={() => setForm({ ...form, extraCosts: form.extraCosts.filter((_, i) => i !== index) })} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                                  <button aria-label="Xóa chi phí phát sinh" type="button" onClick={() => setForm({ ...form, extraCosts: form.extraCosts.filter((_, i) => i !== index) })} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                                 </td>
                               )}
                             </tr>
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     </div>
                   )}
                 </section>

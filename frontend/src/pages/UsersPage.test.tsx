@@ -8,7 +8,7 @@ vi.mock("../services/userService", () => ({
   userService: {},
 }));
 
-import { DEFAULT_USER_FORM, BUSINESS_PERMISSION_OPTIONS, canSelectRole } from "./UsersPage";
+import { DEFAULT_USER_FORM, BUSINESS_PERMISSION_OPTIONS, PERMISSION_GROUPS, canSelectRole } from "./UsersPage";
 import { DEFAULT_STAFF_PERMISSIONS } from "../shared/auth/permissions";
 
 describe("canSelectRole", () => {
@@ -61,6 +61,25 @@ describe("BUSINESS_PERMISSION_OPTIONS", () => {
     expect(BUSINESS_PERMISSION_OPTIONS).not.toContainEqual(
       expect.objectContaining({ module: "statistics", action: "export" }),
     );
+  });
+});
+
+describe("PERMISSION_GROUPS", () => {
+  it("groups CRUD permissions by business module for easier scanning", () => {
+    expect(PERMISSION_GROUPS.map((group) => group.module)).toEqual([
+      "catalog",
+      "inventory",
+      "orders",
+      "shipping",
+      "sales",
+      "statistics",
+    ]);
+    expect(PERMISSION_GROUPS.find((group) => group.module === "catalog")?.options.map((option) => option.action)).toEqual([
+      "read",
+      "create",
+      "update",
+      "delete",
+    ]);
   });
 });
 

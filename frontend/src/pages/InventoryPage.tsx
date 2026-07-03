@@ -487,13 +487,39 @@ export function InventoryPage() {
           </div>
         </div>
         <DataState loading={summaryLoading}>
-          <div className="overflow-x-auto">
+          <div>
             {summary.length === 0 ? (
               <div className="p-8 text-center text-muted flex flex-col items-center justify-center">
                 <Box size={48} className="text-disabled mb-4" />
                 <p>Chưa có dữ liệu tồn kho đáp ứng điều kiện tìm kiếm.</p>
               </div>
             ) : (
+              <>
+                <div className="md:hidden divide-y divide-divider">
+                  {summary.map((item) => (
+                    <div key={`${item.productId}-${item.variantName}`} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-bold text-ink break-words">{item.productName}</div>
+                          <span className="mt-1 inline-flex px-2 py-0.5 bg-brand-50 text-brand-700 rounded text-xs border border-brand-100">{item.variantName}</span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">Khả dụng</div>
+                          <div className="font-bold text-emerald-600">{formatNumber(item.availableAfterPending)}</div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div><div className="text-xs text-muted">Giá nhập TB</div><div className="font-medium text-ink">{formatMoney(item.averageImportPrice)}</div></div>
+                        <div><div className="text-xs text-muted">Tồn hiện tại</div><div className="font-medium text-ink">{formatNumber(item.currentStock)}</div></div>
+                        <div><div className="text-xs text-muted">Tổng nhập</div><div className="font-semibold text-brand-600">{formatNumber(item.totalImported)}</div></div>
+                        <div><div className="text-xs text-muted">Tổng xuất</div><div className="font-semibold text-orange-600">{formatNumber(item.totalExported)}</div></div>
+                        <div><div className="text-xs text-muted">Chờ giao</div><div className="text-ink">{formatNumber(item.pendingOrderQuantity)}</div></div>
+                        <div><div className="text-xs text-muted">Đã giao</div><div className="text-ink">{formatNumber(item.shippedOrderQuantity)}</div></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-canvas border-b border-divider">
                   <tr>
@@ -524,6 +550,8 @@ export function InventoryPage() {
                   ))}
                 </tbody>
               </table>
+                </div>
+              </>
             )}
           </div>
         </DataState>
@@ -572,13 +600,44 @@ export function InventoryPage() {
           </div>
         </div>
         <DataState loading={txLoading}>
-          <div className="overflow-x-auto">
+          <div>
             {transactions.length === 0 ? (
               <div className="p-8 text-center text-muted flex flex-col items-center justify-center">
                 <Activity size={48} className="text-disabled mb-4" />
                 <p>Không có lịch sử giao dịch kho nào.</p>
               </div>
             ) : (
+              <>
+                <div className="md:hidden divide-y divide-divider">
+                  {transactions.map((tx) => (
+                    <div key={tx.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-muted">#{tx.id} · {formatDate(tx.transactionDate)}</div>
+                          <div className="mt-1 font-bold text-ink break-words">{tx.productName}</div>
+                          <div className="text-sm text-muted">{tx.variantName || "-"}</div>
+                        </div>
+                        <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${tx.type === "IMPORT" ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700"}`}>
+                          {tx.type === "IMPORT" ? "Nhập" : "Xuất"}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        <div><div className="text-xs text-muted">Số lượng</div><div className="font-semibold text-ink">{formatNumber(tx.quantity)}</div></div>
+                        <div><div className="text-xs text-muted">Giá nhập</div><div className="font-medium text-ink">{tx.importPrice != null ? formatMoney(tx.importPrice) : "-"}</div></div>
+                        <div><div className="text-xs text-muted">Nguồn</div><div className="text-ink">{tx.source === "ORDER" ? "Đơn hàng" : tx.source === "ORDER_CANCEL" ? "Hoàn kho" : tx.source === "MANUAL" ? "Thủ công" : "Khác"}</div></div>
+                        <div><div className="text-xs text-muted">File hóa đơn</div><div className="text-brand-600 break-words">{tx.invoiceFile || "-"}</div></div>
+                      </div>
+                      <div className="text-sm">
+                        <div className="text-xs text-muted">Ghi chú</div>
+                        <div className="text-ink break-words">{tx.note || "-"}</div>
+                      </div>
+                      <div className="flex justify-end">
+                        <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-canvas border-b border-divider">
                   <tr>
@@ -613,12 +672,14 @@ export function InventoryPage() {
                       <td className="px-6 py-4 text-brand-600 truncate max-w-[150px]">{tx.invoiceFile || "-"}</td>
                       <td className="px-6 py-4 text-muted truncate max-w-[200px]" title={tx.note || ""}>{tx.note || "-"}</td>
                       <td className="px-6 py-4 text-center">
-                        <button onClick={() => void removeTransaction(tx.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                        <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+                </div>
+              </>
             )}
             {transactions.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
           </div>

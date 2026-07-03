@@ -1,4 +1,4 @@
-import { Trash2, Search, Save, RefreshCw, Plus } from "lucide-react";
+import { Trash2, Search, Save, RefreshCw, Plus, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DataState } from "../components/DataState";
 import { Pagination } from "../components/Pagination";
@@ -217,7 +217,31 @@ export function ShippingProvidersPage() {
           </div>
 
           {/* Table */}
-          <div className="bg-white rounded-xl border border-divider overflow-x-auto shadow-soft-sm min-w-0">
+          <div className="bg-white rounded-xl border border-divider overflow-hidden shadow-soft-sm min-w-0">
+            <div className="md:hidden divide-y divide-divider">
+              {providers.map((provider) => (
+                <div key={provider.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="font-bold text-ink break-words">{provider.providerName}</div>
+                    <div className="flex shrink-0 gap-2">
+                      <button aria-label="Chỉnh sửa đơn vị giao hàng" onClick={() => edit(provider)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors"><Pencil size={16} /></button>
+                      <button aria-label="Xóa đơn vị giao hàng" onClick={() => void remove(provider.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted mb-1">Shipper</div>
+                    <div className="flex flex-wrap gap-1">
+                      {provider.shippers.map((shipper) => (
+                        <span key={shipper.id} className="px-2 py-0.5 bg-brand-50 text-brand-700 rounded text-xs border border-brand-100">
+                          {shipper.shipperName} ({shipper.shipperPhone})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
             <table className="min-w-[600px] w-full text-sm">
               <thead className="bg-canvas border-b border-divider">
                 <tr>
@@ -241,14 +265,15 @@ export function ShippingProvidersPage() {
                     </td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex justify-center gap-2">
-                        <button onClick={() => edit(provider)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors">✏️</button>
-                        <button onClick={() => void remove(provider.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                        <button aria-label="Chỉnh sửa đơn vị giao hàng" onClick={() => edit(provider)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors"><Pencil size={16} /></button>
+                        <button aria-label="Xóa đơn vị giao hàng" onClick={() => void remove(provider.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
             <Pagination page={page} totalPages={totalPages} onChange={setPage} />
           </div>
         </div>

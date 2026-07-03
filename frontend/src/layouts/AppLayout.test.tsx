@@ -1,5 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -45,15 +44,15 @@ describe("AppLayout", () => {
     );
 
     expect(screen.getByRole("banner")).toHaveTextContent("MiniSello");
-    expect(screen.getByRole("navigation", { name: "Điều hướng chính" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Tổng quan/ })).toHaveAttribute("href", "/dashboard");
-    expect(screen.getByRole("link", { name: /Sản phẩm/ })).toHaveAttribute("href", "/sales");
+    const desktopNav = screen.getByRole("navigation", { name: "Điều hướng chính" });
+    expect(desktopNav).toBeInTheDocument();
+    expect(within(desktopNav).getByRole("link", { name: /Tổng quan/ })).toHaveAttribute("href", "/dashboard");
+    expect(within(desktopNav).getByRole("link", { name: /Sản phẩm/ })).toHaveAttribute("href", "/sales");
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hồ sơ cá nhân" })).toBeInTheDocument();
   });
 
-  it("opens Vietnamese navigation links from the mobile menu", async () => {
-    const user = userEvent.setup();
+  it("renders a fixed bottom navigation for mobile", () => {
     render(
       <MemoryRouter initialEntries={["/dashboard"]}>
         <AppLayout activePath="/dashboard">
@@ -62,13 +61,13 @@ describe("AppLayout", () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Mở menu điều hướng" }));
-
-    expect(screen.getByRole("navigation", { name: "Điều hướng di động" })).toBeInTheDocument();
+    const mobileNav = screen.getByRole("navigation", { name: "Điều hướng di động" });
+    expect(mobileNav).toHaveClass("fixed", "bottom-0", "xl:hidden");
     expect(screen.getAllByRole("link", { name: /Đơn vị giao hàng/ }).at(-1)).toHaveAttribute(
       "href",
       "/shipping-providers",
     );
+    expect(screen.queryByRole("button", { name: "Mở menu điều hướng" })).not.toBeInTheDocument();
   });
 
   it("keeps compact navigation below the xl breakpoint", () => {
@@ -81,6 +80,6 @@ describe("AppLayout", () => {
     );
 
     expect(screen.getByRole("navigation", { name: "Điều hướng chính" })).toHaveClass("hidden", "xl:flex");
-    expect(screen.getByRole("button", { name: "Mở menu điều hướng" })).toHaveClass("xl:hidden");
+    expect(screen.getByRole("navigation", { name: "Điều hướng di động" })).toHaveClass("xl:hidden");
   });
 });
