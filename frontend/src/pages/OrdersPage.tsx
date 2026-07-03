@@ -1,5 +1,6 @@
 import { X, Trash2, Search, Save, RefreshCw, Plus, Check, Pencil } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
 import { NumberInput } from "../components/NumberInput";
@@ -449,17 +450,7 @@ export function OrdersPage() {
 
       {/* Modal Overlay */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-[90vw] max-w-[90vw] max-h-[95vh] flex flex-col overflow-hidden animate-fade-in">
-            <div className="flex justify-between items-center p-5 border-b border-divider">
-              <h2 className="text-xl font-bold text-ink">
-                {isReadOnly ? `Chi tiết đơn hàng: ${form.orderCode}` : (form.id ? "Cập nhật đơn hàng" : "Tạo đơn hàng mới")}
-              </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-disabled hover:text-muted transition-colors">
-                <X size={24} />
-              </button>
-            </div>
-            
+        <AppModal onClose={() => setIsModalOpen(false)} size="wide" bodyClassName="p-0" title={isReadOnly ? `Chi tiết Đơn hàng: ${form.orderCode}` : (form.id ? "Cập nhật Đơn hàng" : "Tạo Đơn hàng mới")}>
             {formError && (
               <div className="mx-5 mt-4 p-3 bg-red-50 text-red-700 border border-red-200 rounded-lg flex justify-between items-center">
                 <span className="font-medium text-sm">{formError}</span>
@@ -803,20 +794,12 @@ export function OrdersPage() {
                 </section>
               </fieldset>
             </div>
-          </div>
-        </div>
+        </AppModal>
       )}
 
       {/* Shipping Dialog */}
       {shippingOrder && (
-        <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden animate-fade-in">
-            <div className="flex justify-between items-center p-5 border-b border-divider">
-              <h2 className="text-xl font-bold text-ink">Bắt đầu giao hàng: {shippingOrder.orderCode}</h2>
-              <button onClick={() => setShippingOrder(null)} className="text-disabled hover:text-muted transition-colors">
-                <X size={24} />
-              </button>
-            </div>
+        <AppModal onClose={() => setShippingOrder(null)} size="md" bodyClassName="p-0" title={`Bắt đầu giao hàng: ${shippingOrder.orderCode}`}>
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex flex-col">
@@ -864,8 +847,7 @@ export function OrdersPage() {
                 <button onClick={() => setShippingOrder(null)} className="px-6 py-2 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all">Hủy</button>
               </div>
             </div>
-          </div>
-        </div>
+        </AppModal>
       )}
     </div>
   );

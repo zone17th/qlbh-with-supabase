@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const catalogMocks = vi.hoisted(() => ({
@@ -29,14 +30,23 @@ describe("CatalogPage", () => {
     catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
   }
 
-  it("keeps product form actions compact on mobile", () => {
+  it("keeps product form inside a modal with compact mobile actions", async () => {
+    const user = userEvent.setup();
     mockCatalogData();
 
     render(<CatalogPage />);
 
-    const submitButton = screen.getByRole("button", { name: "Thêm sản phẩm" });
-    const resetButton = screen.getByRole("button", { name: "Làm mới biểu mẫu sản phẩm" });
-    const addVariantButton = screen.getByRole("button", { name: "Thêm phân loại" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Thêm sản phẩm mới" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Thêm sản phẩm" }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Thêm sản phẩm mới" })).toBeInTheDocument();
+
+    const submitButton = within(dialog).getByRole("button", { name: "Thêm sản phẩm" });
+    const resetButton = within(dialog).getByRole("button", { name: "Làm mới biểu mẫu sản phẩm" });
+    const addVariantButton = within(dialog).getByRole("button", { name: "Thêm phân loại" });
     const searchButton = screen.getByRole("button", { name: "Tìm kiếm sản phẩm" });
 
     expect(within(addVariantButton).getByText("Thêm phân loại")).toHaveClass("hidden", "sm:inline");
@@ -44,5 +54,21 @@ describe("CatalogPage", () => {
     expect(resetButton).toHaveClass("w-12");
     expect(searchButton).toHaveClass("whitespace-nowrap");
     expect(within(resetButton).getByText("Làm mới")).toHaveClass("hidden", "sm:inline");
+  });
+
+  it("keeps category form inside a modal", async () => {
+    const user = userEvent.setup();
+    mockCatalogData();
+
+    render(<CatalogPage />);
+
+    await user.click(screen.getByRole("button", { name: "🏷️ Danh mục" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Thêm danh mục mới" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Thêm danh mục" }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Thêm danh mục mới" })).toBeInTheDocument();
   });
 });

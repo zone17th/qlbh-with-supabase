@@ -1,5 +1,6 @@
 import { Pencil, Plus, Save, Trash2, Search, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
@@ -17,6 +18,7 @@ const emptyProduct: ProductForm = {
 };
 
 const emptyCategory: CategoryForm = { name: "", description: "" };
+type CatalogModal = "PRODUCT" | "CATEGORY" | null;
 
 export function CatalogPage() {
   const [tab, setTab] = useState<"PRODUCT" | "CATEGORY">("PRODUCT");
@@ -37,6 +39,7 @@ export function CatalogPage() {
   const [error, setError] = useState<string | null>(null);
   const [hasSubmittedProduct, setHasSubmittedProduct] = useState(false);
   const [hasSubmittedCategory, setHasSubmittedCategory] = useState(false);
+  const [catalogModal, setCatalogModal] = useState<CatalogModal>(null);
 
   function validateProduct() {
     let schema: Record<string, any> = {
@@ -139,6 +142,7 @@ export function CatalogPage() {
       else await catalogService.createProduct(productForm);
       setProductForm(emptyProduct);
       setHasSubmittedProduct(false);
+      setCatalogModal(null);
       void loadProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -161,6 +165,7 @@ export function CatalogPage() {
       else await catalogService.createCategory(categoryForm);
       setCategoryForm(emptyCategory);
       setHasSubmittedCategory(false);
+      setCatalogModal(null);
       void loadCategories();
       void loadCategoryOptions();
     } catch (err) {
@@ -180,11 +185,27 @@ export function CatalogPage() {
       note: product.note ?? "",
       variants: product.variants.map((variant) => ({ id: variant.id, variantName: variant.variantName })),
     });
+    setCatalogModal("PRODUCT");
   }
 
   function editCategory(category: ProductCategory) {
     setTab("CATEGORY");
     setCategoryForm({ id: category.id, name: category.name, description: category.description ?? "" });
+    setCatalogModal("CATEGORY");
+  }
+
+  function openProductForm() {
+    setProductForm(emptyProduct);
+    setHasSubmittedProduct(false);
+    setError(null);
+    setCatalogModal("PRODUCT");
+  }
+
+  function openCategoryForm() {
+    setCategoryForm(emptyCategory);
+    setHasSubmittedCategory(false);
+    setError(null);
+    setCatalogModal("CATEGORY");
   }
 
   async function removeProduct(id: number) {
@@ -227,7 +248,7 @@ export function CatalogPage() {
         <div className="flex p-1.5 bg-brand-100/30 m-4 rounded-xl border border-divider/50">
           <button
             type="button"
-            onClick={() => { setTab("PRODUCT"); setHasSubmittedProduct(false); setHasSubmittedCategory(false); }}
+            onClick={() => { setTab("PRODUCT"); setHasSubmittedProduct(false); setHasSubmittedCategory(false); setCatalogModal(null); }}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-bold rounded-lg transition-all focus:outline-none ${
               tab === "PRODUCT"
                 ? "bg-white shadow-soft-sm text-brand-600"
@@ -238,7 +259,7 @@ export function CatalogPage() {
           </button>
           <button
             type="button"
-            onClick={() => { setTab("CATEGORY"); setHasSubmittedProduct(false); setHasSubmittedCategory(false); }}
+            onClick={() => { setTab("CATEGORY"); setHasSubmittedProduct(false); setHasSubmittedCategory(false); setCatalogModal(null); }}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-bold rounded-lg transition-all focus:outline-none ${
               tab === "CATEGORY"
                 ? "bg-white shadow-soft-sm text-brand-600"
@@ -252,14 +273,18 @@ export function CatalogPage() {
         <div className="p-6 pt-2">
             {tab === "PRODUCT" ? (
               <div className="space-y-8">
-                {/* Product Form Section */}
-                <div className="bg-white rounded-lg shadow-soft-md p-6 mb-6">
-                  <div className="mb-6 pb-4 border-b border-divider">
-                    <h2 className="text-xl font-semibold text-ink">
-                      {productForm.id ? "Cập nhật sản phẩm" : "Thêm sản phẩm mới"}
-                    </h2>
-                    <p className="text-muted text-sm mt-1">Quản lý thông tin và các phiên bản sản phẩm</p>
-                  </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={openProductForm}
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 sm:w-auto"
+                  >
+                    <Plus size={18} />
+                    Thêm sản phẩm
+                  </button>
+                </div>
+                {catalogModal === "PRODUCT" && (
+                <AppModal onClose={() => setCatalogModal(null)} size="xl" title={productForm.id ? "Cập nhật sản phẩm" : "Thêm sản phẩm mới"} subtitle="Quản lý thông tin và các phiên bản sản phẩm">
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="flex flex-col">
@@ -379,7 +404,8 @@ export function CatalogPage() {
                       </button>
                     </div>
                   </div>
-                </div>
+                </AppModal>
+                )}
 
                 {/* Search Filters */}
                 <div className="bg-white rounded-xl border border-divider overflow-hidden shadow-soft-sm">
@@ -528,14 +554,18 @@ export function CatalogPage() {
               </div>
             ) : (
               <div className="space-y-8">
-                {/* Category Form */}
-                <div className="bg-white rounded-lg shadow-soft-md p-6 mb-6">
-                  <div className="mb-6 pb-4 border-b border-divider">
-                    <h2 className="text-xl font-semibold text-ink">
-                      {categoryForm.id ? "Cập nhật danh mục" : "Thêm danh mục mới"}
-                    </h2>
-                    <p className="text-muted text-sm mt-1">Quản lý nhóm sản phẩm</p>
-                  </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={openCategoryForm}
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 sm:w-auto"
+                  >
+                    <Plus size={18} />
+                    Thêm danh mục
+                  </button>
+                </div>
+                {catalogModal === "CATEGORY" && (
+                <AppModal onClose={() => setCatalogModal(null)} size="xl" title={categoryForm.id ? "Cập nhật danh mục" : "Thêm danh mục mới"} subtitle="Quản lý nhóm sản phẩm">
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="flex flex-col">
@@ -577,7 +607,8 @@ export function CatalogPage() {
                       </button>
                     </div>
                   </div>
-                </div>
+                </AppModal>
+                )}
 
                 {/* Category Table */}
                 <DataState loading={categoryLoading}>

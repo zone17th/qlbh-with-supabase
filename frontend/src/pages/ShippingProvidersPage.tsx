@@ -1,5 +1,6 @@
-import { Trash2, Search, Save, RefreshCw, Plus, Pencil, X } from "lucide-react";
+import { Trash2, Search, Save, RefreshCw, Plus, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { Pagination } from "../components/Pagination";
 import { shippingService } from "../services/shippingService";
@@ -172,17 +173,7 @@ export function ShippingProvidersPage() {
         <div className="space-y-4">
           {/* Form */}
           {isFormOpen && (
-          <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 p-0 backdrop-blur-sm md:items-center md:p-6">
-          <div aria-modal="true" className="w-full max-h-[92vh] overflow-y-auto rounded-t-2xl border border-divider bg-white p-5 shadow-soft-lg md:max-w-2xl md:rounded-2xl md:p-6" role="dialog">
-            <div className="mb-6 flex items-start justify-between gap-4 border-b border-divider pb-4">
-              <div>
-                <h2 className="text-xl font-semibold text-ink">{form.id ? "Cập nhật đơn vị giao hàng" : "Tạo đơn vị giao hàng mới"}</h2>
-                <p className="text-muted text-sm mt-1">Thông tin đơn vị giao hàng và shipper</p>
-              </div>
-              <button aria-label="Đóng form" className="rounded-full p-2 text-muted transition-colors hover:bg-canvas hover:text-ink" onClick={closeForm} type="button">
-                <X size={20} />
-              </button>
-            </div>
+          <AppModal onClose={closeForm} size="md" title={form.id ? "Cập nhật đơn vị giao hàng" : "Tạo đơn vị giao hàng mới"} subtitle="Thông tin đơn vị giao hàng và shipper">
             <div className="space-y-4">
               <div className="flex flex-col">
                 <label className="text-sm font-medium text-ink/80 mb-2 required-label">Tên đơn vị giao hàng</label>
@@ -259,8 +250,7 @@ export function ShippingProvidersPage() {
                 </button>
               </div>
             </div>
-          </div>
-          </div>
+          </AppModal>
           )}
 
           {/* Table */}

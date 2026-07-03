@@ -1,12 +1,14 @@
 import { KeyRound, RefreshCw, Save, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 
+import { AppModal } from "../components/AppModal";
 import { userService } from "../services/userService";
 import { canManageUsers, DEFAULT_STAFF_PERMISSIONS, type AppRole, type PermissionAction, type PermissionModule, type PermissionSet, type UserProfile } from "../shared/auth/permissions";
 import { useAuth } from "../shared/auth/useAuth";
 
 type AssignableRole = Extract<AppRole, "manager" | "staff">;
 type Message = { tone: "success" | "error"; text: string };
+type ModalMode = "create" | "edit" | "reset" | null;
 
 type PermissionOption = {
   module: PermissionModule;
@@ -96,6 +98,7 @@ export function UsersPage() {
   const [createForm, setCreateForm] = useState<UserForm>(DEFAULT_USER_FORM);
   const [editForm, setEditForm] = useState<UserForm>(DEFAULT_USER_FORM);
   const [resetPassword, setResetPassword] = useState("");
+  const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
@@ -115,14 +118,7 @@ export function UsersPage() {
       setEditForm(DEFAULT_USER_FORM);
       return;
     }
-    setEditForm({
-      email: selectedUser.email ?? "",
-      password: "",
-      fullName: selectedUser.full_name ?? "",
-      dateOfBirth: selectedUser.date_of_birth ?? "",
-      role: selectedUser.role === "manager" ? "manager" : "staff",
-      permissions: selectedUser.permissions ?? {},
-    });
+    setEditForm(toUserForm(selectedUser));
   }, [selectedUser]);
 
   async function loadUsers() {
@@ -145,6 +141,7 @@ export function UsersPage() {
       await userService.create(toUserInput(createForm, true));
       setCreateForm(DEFAULT_USER_FORM);
       await loadUsers();
+      setModalMode(null);
       setMessage({ tone: "success", text: "Đã thêm mới người dùng." });
     } catch (caught) {
       setMessage({ tone: "error", text: errorText(caught, "Không thể thêm mới người dùng.") });
@@ -161,6 +158,7 @@ export function UsersPage() {
     try {
       await userService.update(selectedUser.id, toUserInput(editForm, false));
       await loadUsers();
+      setModalMode(null);
       setMessage({ tone: "success", text: "Đã lưu phân quyền." });
     } catch (caught) {
       setMessage({ tone: "error", text: errorText(caught, "Không thể lưu phân quyền.") });
@@ -178,12 +176,30 @@ export function UsersPage() {
       await userService.resetPassword(selectedUser.id, resetPassword);
       setResetPassword("");
       await loadUsers();
+      setModalMode(null);
       setMessage({ tone: "success", text: "Đã reset mật khẩu." });
     } catch (caught) {
       setMessage({ tone: "error", text: errorText(caught, "Không thể reset mật khẩu.") });
     } finally {
       setIsSaving(false);
     }
+  }
+
+  function openCreateModal() {
+    setCreateForm(DEFAULT_USER_FORM);
+    setModalMode("create");
+  }
+
+  function openEditModal(user: UserProfile) {
+    setSelectedUserId(user.id);
+    setEditForm(toUserForm(user));
+    setModalMode("edit");
+  }
+
+  function openResetPasswordModal(user: UserProfile) {
+    setSelectedUserId(user.id);
+    setResetPassword("");
+    setModalMode("reset");
   }
 
   if (!allowed) {
@@ -196,143 +212,184 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6 animate-in">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">
-          Quản lý người dùng
-        </h1>
-        <p className="mt-1 text-xs md:text-sm text-muted">
-          Thêm mới tài khoản, cập nhật vai trò và phân quyền nghiệp vụ.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">
+            Quản lý người dùng
+          </h1>
+          <p className="mt-1 text-xs md:text-sm text-muted">
+            Thêm mới tài khoản, cập nhật vai trò và phân quyền nghiệp vụ.
+          </p>
+        </div>
+        <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 sm:w-auto" onClick={openCreateModal} type="button">
+          <UserPlus size={18} />
+          Thêm mới người dùng
+        </button>
       </div>
 
       {message && <MessageBox tone={message.tone}>{message.text}</MessageBox>}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] gap-5">
-        <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-5" onSubmit={handleCreate}>
-          <SectionTitle icon={<UserPlus size={18} />} title="Thêm mới người dùng" />
-          <UserFields actorRole={actorRole} form={createForm} onChange={setCreateForm} requirePassword />
-          <PermissionChecks form={createForm} onChange={setCreateForm} />
-          <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSaving} type="submit">
-            <UserPlus size={18} />
-            Thêm mới người dùng
+      <section className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <SectionTitle icon={<Users size={18} />} title="Danh sách người dùng" />
+          <button className="inline-flex h-9 w-12 items-center justify-center gap-2 rounded-lg bg-brand-100/40 px-3 text-xs font-bold text-ink/80 transition hover:bg-brand-100 disabled:opacity-60 sm:w-auto" disabled={isLoading} onClick={() => void loadUsers()} type="button">
+            <RefreshCw size={15} />
+            <span className="hidden sm:inline">Tải lại</span>
           </button>
-        </form>
-
-        <div className="space-y-5">
-          <section className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <SectionTitle icon={<Users size={18} />} title="Danh sách người dùng" />
-              <button className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-brand-100/40 px-3 text-xs font-bold text-ink/80 transition hover:bg-brand-100 disabled:opacity-60" disabled={isLoading} onClick={() => void loadUsers()} type="button">
-                <RefreshCw size={15} />
-                Tải lại
-              </button>
-            </div>
-            <div className="max-h-[360px] overflow-auto rounded-xl border border-divider">
-              <div className="md:hidden divide-y divide-divider">
-                {users.map((user) => (
-                  <div className={selectedUserId === user.id ? "bg-brand-50/70 p-4" : "p-4"} key={user.id}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="font-bold text-ink break-words">{user.full_name || "Chưa có tên"}</div>
-                        <div className="text-xs text-muted break-words">{user.email}</div>
-                        <div className="mt-1 text-xs font-semibold text-brand-700">{roleLabels[user.role]}</div>
-                      </div>
+        </div>
+        <div className="max-h-[calc(100vh-260px)] min-h-[260px] overflow-auto rounded-xl border border-divider">
+          <div className="md:hidden divide-y divide-divider">
+            {users.map((user) => {
+              const canEditUser = canSelectRole(actorRole, user.role);
+              return (
+                <div className={selectedUserId === user.id ? "bg-brand-50/70 p-4" : "p-4"} key={user.id}>
+                  <div className="space-y-3">
+                    <div className="min-w-0">
+                      <div className="font-bold text-ink break-words">{user.full_name || "Chưa có tên"}</div>
+                      <div className="text-xs text-muted break-words">{user.email}</div>
+                      <div className="mt-1 text-xs font-semibold text-brand-700">{roleLabels[user.role]}</div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
                       <button
-                        className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
-                        disabled={!canSelectRole(actorRole, user.role)}
-                        onClick={() => setSelectedUserId(user.id)}
+                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
+                        disabled={!canEditUser}
+                        onClick={() => openEditModal(user)}
                         type="button"
                       >
-                        Chọn
+                        <ShieldCheck size={15} />
+                        Chỉnh sửa người dùng
+                      </button>
+                      <button
+                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-bold text-ink/80 ring-1 ring-divider transition hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
+                        disabled={!canEditUser}
+                        onClick={() => openResetPasswordModal(user)}
+                        type="button"
+                      >
+                        <KeyRound size={15} />
+                        Reset mật khẩu
                       </button>
                     </div>
                   </div>
-                ))}
-                {!users.length && (
-                  <div className="px-4 py-6 text-center text-muted">
-                    {isLoading ? "Đang tải..." : "Chưa có người dùng."}
-                  </div>
-                )}
+                </div>
+              );
+            })}
+            {!users.length && (
+              <div className="px-4 py-6 text-center text-muted">
+                {isLoading ? "Đang tải..." : "Chưa có người dùng."}
               </div>
-              <div className="hidden md:block">
-                <table className="w-full min-w-[520px] text-sm">
-                  <thead className="bg-canvas border-b border-divider">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-bold text-ink/80">Người dùng</th>
-                      <th className="px-4 py-3 text-left font-bold text-ink/80">Vai trò</th>
-                      <th className="px-4 py-3 text-center font-bold text-ink/80">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-divider">
-                    {users.map((user) => (
-                      <tr className={selectedUserId === user.id ? "bg-brand-50/70" : "hover:bg-canvas"} key={user.id}>
-                        <td className="px-4 py-3">
-                          <div className="font-bold text-ink">{user.full_name || "Chưa có tên"}</div>
-                          <div className="text-xs text-muted">{user.email}</div>
-                        </td>
-                        <td className="px-4 py-3 text-muted">{roleLabels[user.role]}</td>
-                        <td className="px-4 py-3 text-center">
+            )}
+          </div>
+          <div className="hidden md:block">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="bg-canvas border-b border-divider">
+                <tr>
+                  <th className="px-4 py-3 text-left font-bold text-ink/80">Người dùng</th>
+                  <th className="px-4 py-3 text-left font-bold text-ink/80">Vai trò</th>
+                  <th className="px-4 py-3 text-right font-bold text-ink/80">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-divider">
+                {users.map((user) => {
+                  const canEditUser = canSelectRole(actorRole, user.role);
+                  return (
+                    <tr className={selectedUserId === user.id ? "bg-brand-50/70" : "hover:bg-canvas"} key={user.id}>
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-ink">{user.full_name || "Chưa có tên"}</div>
+                        <div className="text-xs text-muted">{user.email}</div>
+                      </td>
+                      <td className="px-4 py-3 text-muted">{roleLabels[user.role]}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-2">
                           <button
-                            className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
-                            disabled={!canSelectRole(actorRole, user.role)}
-                            onClick={() => setSelectedUserId(user.id)}
+                            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-white px-3 text-xs font-bold text-brand-600 ring-1 ring-divider transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
+                            disabled={!canEditUser}
+                            onClick={() => openEditModal(user)}
                             type="button"
                           >
-                            Chọn người dùng
+                            <ShieldCheck size={15} />
+                            Chỉnh sửa người dùng
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {!users.length && (
-                      <tr>
-                        <td className="px-4 py-6 text-center text-muted" colSpan={3}>
-                          {isLoading ? "Đang tải..." : "Chưa có người dùng."}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
+                          <button
+                            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-white px-3 text-xs font-bold text-ink/80 ring-1 ring-divider transition hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white"
+                            disabled={!canEditUser}
+                            onClick={() => openResetPasswordModal(user)}
+                            type="button"
+                          >
+                            <KeyRound size={15} />
+                            Reset mật khẩu
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!users.length && (
+                  <tr>
+                    <td className="px-4 py-6 text-center text-muted" colSpan={3}>
+                      {isLoading ? "Đang tải..." : "Chưa có người dùng."}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-          <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-5" onSubmit={handleUpdate}>
-            <SectionTitle icon={<ShieldCheck size={18} />} title="Chỉnh sửa phân quyền" />
-            {!selectedUser ? (
-              <p className="rounded-lg border border-divider bg-canvas px-3 py-2 text-sm text-muted">
-                Chọn người dùng để chỉnh sửa.
-              </p>
-            ) : (
-              <>
-                <UserFields actorRole={actorRole} form={editForm} onChange={setEditForm} readonlyEmail />
-                <PermissionChecks form={editForm} onChange={setEditForm} />
-                <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSaving} type="submit">
-                  <Save size={18} />
-                  Lưu phân quyền
-                </button>
-              </>
-            )}
+      {modalMode === "create" && (
+        <AppModal icon={<UserPlus size={18} />} onClose={() => setModalMode(null)} title="Thêm mới người dùng" size="lg">
+          <form className="space-y-5" onSubmit={handleCreate}>
+            <UserFields actorRole={actorRole} form={createForm} onChange={setCreateForm} requirePassword />
+            <PermissionChecks form={createForm} onChange={setCreateForm} />
+            <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+              <UserPlus size={18} />
+              Thêm mới người dùng
+            </button>
           </form>
+        </AppModal>
+      )}
 
-          <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-4" onSubmit={handleResetPassword}>
-            <SectionTitle icon={<KeyRound size={18} />} title="Reset mật khẩu" />
-            <p className="text-sm text-muted">
-              {selectedUser ? `Người dùng: ${selectedUser.email ?? "Chưa có email"}` : "Chọn người dùng trước khi reset mật khẩu."}
-            </p>
+      {modalMode === "edit" && selectedUser && (
+        <AppModal icon={<ShieldCheck size={18} />} onClose={() => setModalMode(null)} title="Chỉnh sửa người dùng" size="lg">
+          <form className="space-y-5" onSubmit={handleUpdate}>
+            <UserFields actorRole={actorRole} form={editForm} onChange={setEditForm} readonlyEmail />
+            <PermissionChecks form={editForm} onChange={setEditForm} />
+            <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+              <Save size={18} />
+              Lưu phân quyền
+            </button>
+          </form>
+        </AppModal>
+      )}
+
+      {modalMode === "reset" && selectedUser && (
+        <AppModal icon={<KeyRound size={18} />} onClose={() => setModalMode(null)} title="Reset mật khẩu" size="md">
+          <form className="space-y-4" onSubmit={handleResetPassword}>
+            <p className="text-sm text-muted">Người dùng: {selectedUser.email ?? "Chưa có email"}</p>
             <label className="block text-sm font-medium text-ink/80">
               Mật khẩu tạm thời
-              <input autoComplete="new-password" className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400" disabled={!selectedUser} minLength={6} onChange={(event) => setResetPassword(event.target.value)} required type="password" value={resetPassword} />
+              <input autoComplete="new-password" className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400" minLength={6} onChange={(event) => setResetPassword(event.target.value)} required type="password" value={resetPassword} />
             </label>
-            <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-ink px-5 text-sm font-bold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60" disabled={!selectedUser || isSaving} type="submit">
+            <button className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-ink px-5 text-sm font-bold text-white transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
               <KeyRound size={18} />
               Reset mật khẩu
             </button>
           </form>
-        </div>
-      </div>
+        </AppModal>
+      )}
     </div>
   );
+}
 
+function toUserForm(user: UserProfile): UserForm {
+  return {
+    email: user.email ?? "",
+    password: "",
+    fullName: user.full_name ?? "",
+    dateOfBirth: user.date_of_birth ?? "",
+    role: user.role === "manager" ? "manager" : "staff",
+    permissions: user.permissions ?? {},
+  };
 }
 
 function UserFields({

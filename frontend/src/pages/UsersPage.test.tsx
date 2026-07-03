@@ -1,15 +1,29 @@
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const userServiceMocks = vi.hoisted(() => ({
+  create: vi.fn(),
+  list: vi.fn(),
+  resetPassword: vi.fn(),
+  update: vi.fn(),
+}));
 
 vi.mock("../shared/auth/useAuth", () => ({
-  useAuth: () => ({ profile: null }),
+  useAuth: () => ({ profile: { id: "admin-1", email: "admin@example.com", role: "admin" } }),
 }));
 
 vi.mock("../services/userService", () => ({
-  userService: {},
+  userService: userServiceMocks,
 }));
 
-import { DEFAULT_USER_FORM, BUSINESS_PERMISSION_OPTIONS, PERMISSION_GROUPS, canSelectRole } from "./UsersPage";
+import { DEFAULT_USER_FORM, BUSINESS_PERMISSION_OPTIONS, PERMISSION_GROUPS, UsersPage, canSelectRole } from "./UsersPage";
 import { DEFAULT_STAFF_PERMISSIONS } from "../shared/auth/permissions";
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 describe("canSelectRole", () => {
   it("does not allow anyone to select admin", () => {
@@ -97,5 +111,43 @@ describe("DEFAULT_USER_FORM", () => {
   it("starts staff creation with materialized default permissions", () => {
     expect(DEFAULT_USER_FORM.role).toBe("staff");
     expect(DEFAULT_USER_FORM.permissions).toEqual(DEFAULT_STAFF_PERMISSIONS);
+  });
+});
+
+describe("UsersPage", () => {
+  it("keeps create, permission edit, and reset password forms inside action modals", async () => {
+    const user = userEvent.setup();
+    userServiceMocks.list.mockResolvedValue([
+      {
+        id: "staff-1",
+        email: "staff@example.com",
+        full_name: "Nhân viên kho",
+        role: "staff",
+        permissions: DEFAULT_STAFF_PERMISSIONS,
+      },
+    ]);
+
+    render(<UsersPage />);
+
+    expect(await screen.findAllByText("staff@example.com")).not.toHaveLength(0);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Chỉnh sửa người dùng" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Reset mật khẩu" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Thêm mới người dùng" }));
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Thêm mới người dùng" })).toBeInTheDocument();
+    expect(dialog.parentElement).toHaveClass("z-[70]", "py-4", "sm:py-6");
+    expect(dialog.parentElement).not.toHaveClass("pb-[calc(104px+env(safe-area-inset-bottom))]");
+
+    await user.click(within(dialog).getByRole("button", { name: "Đóng" }));
+    await user.click(screen.getAllByRole("button", { name: "Chỉnh sửa người dùng" })[0]);
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Chỉnh sửa người dùng" })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Đóng" }));
+    await user.click(screen.getAllByRole("button", { name: "Reset mật khẩu" })[0]);
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Reset mật khẩu" })).toBeInTheDocument();
   });
 });

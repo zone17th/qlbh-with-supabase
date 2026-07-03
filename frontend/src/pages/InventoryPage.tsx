@@ -1,5 +1,6 @@
 import { Search, RefreshCw, Plus, Save, Trash2, Box, Activity } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
 import { NumberInput } from "../components/NumberInput";
@@ -26,6 +27,8 @@ const emptyExport: InventoryExportForm = {
   note: "",
   items: [{ variantName: "", importTransactionId: 0, quantity: 1 }],
 };
+
+type InventoryModal = "IMPORT" | "EXPORT" | null;
 
 export function InventoryPage() {
   const [tab, setTab] = useState<"IMPORT" | "EXPORT">("IMPORT");
@@ -60,6 +63,7 @@ export function InventoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [hasSubmittedImport, setHasSubmittedImport] = useState(false);
   const [hasSubmittedExport, setHasSubmittedExport] = useState(false);
+  const [inventoryModal, setInventoryModal] = useState<InventoryModal>(null);
 
   function validateImport() {
     let schema: Record<string, any> = {
@@ -198,6 +202,7 @@ export function InventoryPage() {
       await inventoryService.importStock(importForm);
       setImportForm(emptyImport);
       setHasSubmittedImport(false);
+      setInventoryModal(null);
       if (summaryPage === 0) void loadSummary(); else setSummaryPage(0);
       if (page === 0) void loadTransactions(); else setPage(0);
     } catch (err) {
@@ -220,6 +225,7 @@ export function InventoryPage() {
       await inventoryService.exportStock(exportForm);
       setExportForm(emptyExport);
       setHasSubmittedExport(false);
+      setInventoryModal(null);
       if (summaryPage === 0) void loadSummary(); else setSummaryPage(0);
       if (page === 0) void loadTransactions(); else setPage(0);
     } catch (err) {
@@ -271,12 +277,37 @@ export function InventoryPage() {
     else setPage(0);
   }
 
+  function openInventoryModal() {
+    setHasSubmittedImport(false);
+    setHasSubmittedExport(false);
+    setError(null);
+    setInventoryModal(tab);
+  }
+
+  function closeInventoryModal() {
+    setInventoryModal(null);
+    setHasSubmittedImport(false);
+    setHasSubmittedExport(false);
+  }
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="mb-4">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Quản lý Kho</h1>
-        <p className="mt-1 text-xs md:text-sm text-muted">Quản lý nhập, xuất kho, theo dõi tồn kho và lịch sử giao dịch</p>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Quản lý Kho</h1>
+          <p className="mt-1 text-xs md:text-sm text-muted">Quản lý nhập, xuất kho, theo dõi tồn kho và lịch sử giao dịch</p>
+        </div>
+        <div className="relative hidden sm:block">
+          <button
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700"
+            onClick={openInventoryModal}
+            type="button"
+          >
+            <Plus size={18} />
+            Tạo giao dịch kho
+          </button>
+        </div>
       </div>
 
       {/* Error */}
@@ -284,10 +315,23 @@ export function InventoryPage() {
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>
       )}
 
+      <button
+        aria-label="Tạo giao dịch kho trên mobile"
+        className="fixed bottom-24 right-4 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-soft-lg shadow-brand-500/30 transition hover:bg-brand-700 sm:hidden"
+        onClick={openInventoryModal}
+        type="button"
+      >
+        <Plus size={24} />
+      </button>
+
       {/* TOP SECTION: Form with Tabs */}
-      <div className="bg-white rounded-2xl shadow-soft-md border border-divider overflow-hidden mb-6">
+      {inventoryModal && (
+      <AppModal onClose={closeInventoryModal} size="xl" bodyClassName="p-0" title={tab === "IMPORT" ? "Nhập kho" : "Xuất kho"} subtitle="Tạo giao dịch kho thủ công">
         <div className="flex p-1.5 bg-brand-100/30 m-4 rounded-xl border border-divider/50">
           <button
+            aria-label="Nhập kho"
+            aria-selected={tab === "IMPORT"}
+            role="tab"
             type="button"
             onClick={() => { setTab("IMPORT"); setHasSubmittedImport(false); setHasSubmittedExport(false); }}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-bold rounded-lg transition-all focus:outline-none ${tab === "IMPORT" ? "bg-white shadow-soft-sm text-brand-600" : "text-muted hover:text-ink/80"
@@ -296,6 +340,9 @@ export function InventoryPage() {
             <span className="text-lg">📥</span> Nhập kho
           </button>
           <button
+            aria-label="Xuất kho"
+            aria-selected={tab === "EXPORT"}
+            role="tab"
             type="button"
             onClick={() => { setTab("EXPORT"); setHasSubmittedImport(false); setHasSubmittedExport(false); }}
             className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-bold rounded-lg transition-all focus:outline-none ${tab === "EXPORT" ? "bg-white shadow-soft-sm text-brand-600" : "text-muted hover:text-ink/80"
@@ -458,7 +505,8 @@ export function InventoryPage() {
             </div>
           )}
         </div>
-      </div>
+      </AppModal>
+      )}
 
       <div data-testid="inventory-data-card" className="bg-white rounded-2xl border border-divider overflow-hidden shadow-soft-md">
         <div className="p-2 bg-brand-100/30 border-b border-divider">
@@ -494,14 +542,14 @@ export function InventoryPage() {
         <h3 className="sr-only">Tổng hợp tồn kho</h3>
         <div className="p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
           <div className="flex flex-col flex-1 min-w-[200px]">
-            <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Sản phẩm</label>
+            <label className="text-sm font-semibold text-muted mb-1">Sản phẩm</label>
             <select value={sumProductId} onChange={(e) => setSumProductId(e.target.value ? Number(e.target.value) : "")} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
               <option value="">Tất cả sản phẩm</option>
               {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
           {/* <div className="flex flex-col flex-1 min-w-[200px]">
-              <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Phân loại</label>
+              <label className="text-sm font-semibold text-muted mb-1">Phân loại</label>
               <input type="text" placeholder="Tất cả phân loại" value={sumVariantName} onChange={(e) => setSumVariantName(e.target.value)} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white" />
             </div> */}
           <div className="flex items-center gap-4 flex-1 min-w-[200px] h-[38px]">
@@ -602,7 +650,7 @@ export function InventoryPage() {
         <h3 className="sr-only">Lịch sử giao dịch kho</h3>
         <div className="p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
           <div className="flex flex-col flex-1 min-w-[150px]">
-            <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Loại giao dịch</label>
+            <label className="text-sm font-semibold text-muted mb-1">Loại giao dịch</label>
             <select value={txType} onChange={(e) => setTxType(e.target.value)} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
               <option value="">Tất cả loại</option>
               <option value="IMPORT">Nhập kho</option>
@@ -610,22 +658,22 @@ export function InventoryPage() {
             </select>
           </div>
           <div className="flex flex-col flex-1 min-w-[150px]">
-            <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Sản phẩm</label>
+            <label className="text-sm font-semibold text-muted mb-1">Sản phẩm</label>
             <select value={txProductId} onChange={(e) => setTxProductId(e.target.value ? Number(e.target.value) : "")} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
               <option value="">Tất cả sản phẩm</option>
               {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
           {/* <div className="flex flex-col flex-1 min-w-[150px]">
-              <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Phân loại</label>
+              <label className="text-sm font-semibold text-muted mb-1">Phân loại</label>
               <input type="text" placeholder="Tất cả phân loại" value={txVariantName} onChange={(e) => setTxVariantName(e.target.value)} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white" />
             </div> */}
           <div className="flex flex-col flex-1 min-w-[150px]">
-            <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Từ ngày</label>
+            <label className="text-sm font-semibold text-muted mb-1">Từ ngày</label>
             <DatePicker value={txDateFrom} onChange={(val) => setTxDateFrom(val)} />
           </div>
           <div className="flex flex-col flex-1 min-w-[150px]">
-            <label className="text-xs font-semibold text-muted mb-1 uppercase tracking-wider">Đến ngày</label>
+            <label className="text-sm font-semibold text-muted mb-1">Đến ngày</label>
             <DatePicker value={txDateTo} onChange={(val) => setTxDateTo(val)} />
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-2 w-full sm:w-auto sm:flex">

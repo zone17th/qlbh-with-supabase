@@ -108,12 +108,44 @@ describe("InventoryPage", () => {
     expect(within(dataCard).getByRole("button", { name: "Tìm kiếm tồn kho" })).toBeInTheDocument();
   });
 
-  it("uses compact mobile action buttons for forms and filters", async () => {
+  it("opens the inventory modal directly and updates the title from its tabs", async () => {
+    const user = userEvent.setup();
     mockInventoryPageData();
 
     render(<InventoryPage />);
 
     await screen.findAllByText("Áo thun");
+
+    expect(screen.queryByRole("button", { name: "Làm mới biểu mẫu nhập kho" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Tạo giao dịch kho" }));
+
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Nhập kho" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm mới biểu mẫu nhập kho" })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("tab", { name: "Xuất kho" }));
+
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Xuất kho" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Làm mới biểu mẫu xuất kho" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Đóng" }));
+    await user.click(screen.getByRole("button", { name: "Tạo giao dịch kho trên mobile" }));
+
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Xuất kho" })).toBeInTheDocument();
+  });
+
+  it("uses compact mobile action buttons for modal forms and filters", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+
+    await user.click(screen.getByRole("button", { name: "Tạo giao dịch kho" }));
 
     const importReset = screen.getByRole("button", { name: "Làm mới biểu mẫu nhập kho" });
     const addImportVariant = screen.getByRole("button", { name: "Thêm phân loại nhập kho" });
