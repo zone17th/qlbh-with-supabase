@@ -389,7 +389,7 @@ export function DashboardPage() {
             <div className="bg-white rounded-2xl border border-divider shadow-soft-md p-6">
               <div className="flex items-center gap-2 mb-5">
                 <TrendingUp size={18} className="text-amber-500" />
-                <h3 className="font-bold text-ink">Top sản phẩm</h3>
+                <h3 className="font-bold text-ink">Sản phẩm bán chạy</h3>
               </div>
               {topProducts.length === 0 ? (
                 <div className="flex items-center justify-center h-40 text-sm text-disabled">
