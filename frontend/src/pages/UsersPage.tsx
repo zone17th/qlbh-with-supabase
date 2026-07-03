@@ -30,10 +30,12 @@ export const BUSINESS_PERMISSION_OPTIONS: PermissionOption[] = [
   { module: "catalog", action: "delete", label: "Xóa sản phẩm" },
   { module: "inventory", action: "read", label: "Xem kho" },
   { module: "inventory", action: "import", label: "Nhập kho" },
-  { module: "inventory", action: "update", label: "Cập nhật kho" },
+  { module: "inventory", action: "export", label: "Xuất kho" },
+  { module: "inventory", action: "delete", label: "Xóa tồn kho" },
   { module: "orders", action: "read", label: "Xem đơn hàng" },
   { module: "orders", action: "create", label: "Tạo đơn hàng" },
   { module: "orders", action: "update", label: "Cập nhật đơn hàng" },
+  { module: "orders", action: "delete", label: "Xóa đơn hàng" },
   { module: "orders", action: "update_status", label: "Cập nhật trạng thái đơn" },
   { module: "orders", action: "restore_stock", label: "Hoàn kho" },
   { module: "shipping", action: "read", label: "Xem đơn vị giao hàng" },
@@ -42,8 +44,9 @@ export const BUSINESS_PERMISSION_OPTIONS: PermissionOption[] = [
   { module: "shipping", action: "delete", label: "Xóa đơn vị giao hàng" },
   { module: "sales", action: "read", label: "Xem bán hàng" },
   { module: "sales", action: "create", label: "Tạo giao dịch bán hàng" },
+  { module: "sales", action: "update", label: "Cập nhật giao dịch bán hàng" },
+  { module: "sales", action: "delete", label: "Xóa giao dịch bán hàng" },
   { module: "statistics", action: "read", label: "Xem thống kê" },
-  { module: "statistics", action: "export", label: "Xuất thống kê" },
 ];
 
 const assignableRoles: AssignableRole[] = ["manager", "staff"];

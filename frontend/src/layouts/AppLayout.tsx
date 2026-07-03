@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { routes } from "../routes/routes";
 import { LogoIcon } from "../components/LogoIcon";
 import { queryClient } from "../shared/api/query";
+import { hasPermission } from "../shared/auth/permissions";
 import { useAuth } from "../shared/auth/useAuth";
 
 interface Props {
@@ -15,8 +16,11 @@ export function AppLayout({ activePath, children }: Props) {
   // We don't need activePath if we useLocation, but we'll use activePath to be safe
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout, user } = useAuth();
+  const { logout, profile, user } = useAuth();
   const currentPath = activePath || location.pathname;
+  const visibleRoutes = routes.filter(
+    (route) => !route.module || !route.action || hasPermission(profile, route.module, route.action),
+  );
   const email = user?.email ?? "";
   const initials = email
     .split("@")[0]
@@ -73,7 +77,7 @@ export function AppLayout({ activePath, children }: Props) {
         {/* ── Fixed Sidebar (PC Only) ── */}
         <aside className="hidden md:flex flex-col w-[256px] fixed left-0 top-[72px] bottom-0 bg-white border-r border-divider z-40">
           <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-1.5">
-            {routes.map((route) => {
+            {visibleRoutes.map((route) => {
               const Icon = route.icon;
               const isActive = currentPath === route.path;
               return (
@@ -114,7 +118,7 @@ export function AppLayout({ activePath, children }: Props) {
       {/* ── Fixed Bottom Navigation (Mobile Only) ── */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[70px] bg-white/90 backdrop-blur-md border-t border-divider z-50 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
         <div className="flex items-center justify-around h-full px-2">
-          {routes.map((route) => {
+          {visibleRoutes.map((route) => {
             const Icon = route.icon;
             const isActive = currentPath === route.path;
             return (

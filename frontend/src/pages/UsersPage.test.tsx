@@ -8,7 +8,7 @@ vi.mock("../services/userService", () => ({
   userService: {},
 }));
 
-import { canSelectRole } from "./UsersPage";
+import { BUSINESS_PERMISSION_OPTIONS, canSelectRole } from "./UsersPage";
 
 describe("canSelectRole", () => {
   it("does not allow anyone to select admin", () => {
@@ -27,5 +27,38 @@ describe("canSelectRole", () => {
   it("does not allow staff to select roles", () => {
     expect(canSelectRole("staff", "manager")).toBe(false);
     expect(canSelectRole("staff", "staff")).toBe(false);
+  });
+});
+
+describe("BUSINESS_PERMISSION_OPTIONS", () => {
+  it("matches backend-supported business actions exactly", () => {
+    expect(BUSINESS_PERMISSION_OPTIONS.map(({ module, action }) => `${module}:${action}`)).toEqual([
+      "catalog:read",
+      "catalog:create",
+      "catalog:update",
+      "catalog:delete",
+      "inventory:read",
+      "inventory:import",
+      "inventory:export",
+      "inventory:delete",
+      "orders:read",
+      "orders:create",
+      "orders:update",
+      "orders:delete",
+      "orders:update_status",
+      "orders:restore_stock",
+      "shipping:read",
+      "shipping:create",
+      "shipping:update",
+      "shipping:delete",
+      "sales:read",
+      "sales:create",
+      "sales:update",
+      "sales:delete",
+      "statistics:read",
+    ]);
+    expect(BUSINESS_PERMISSION_OPTIONS).not.toContainEqual(
+      expect.objectContaining({ module: "statistics", action: "export" }),
+    );
   });
 });
