@@ -8,7 +8,7 @@ vi.mock("../pages/ShippingProvidersPage", () => ({ ShippingProvidersPage: () => 
 vi.mock("../pages/UsersPage", () => ({ UsersPage: () => null }));
 
 import type { UserProfile } from "../shared/auth/permissions";
-import { getFirstAllowedPath, getVisibleRoutes } from "./routes";
+import { canAccessPath, getAllowedPath, getFirstAllowedPath, getVisibleRoutes } from "./routes";
 
 function profile(role: UserProfile["role"], permissions: UserProfile["permissions"] = {}): UserProfile {
   return {
@@ -28,6 +28,17 @@ describe("route permissions", () => {
     expect(getFirstAllowedPath(staff)).toBe("/sales");
     expect(getVisibleRoutes(staff).map((route) => route.path)).not.toContain("/dashboard");
     expect(getVisibleRoutes(staff).map((route) => route.path)).not.toContain("/users");
+  });
+
+  it("checks direct path access and falls back when a path is blocked", () => {
+    const staff = profile("staff");
+
+    expect(canAccessPath(staff, "/dashboard")).toBe(false);
+    expect(canAccessPath(staff, "/users")).toBe(false);
+    expect(canAccessPath(staff, "/sales")).toBe(true);
+    expect(canAccessPath(staff, "/profile")).toBe(true);
+    expect(getAllowedPath(staff, "/dashboard")).toBe("/sales");
+    expect(getAllowedPath(staff, "/orders")).toBe("/orders");
   });
 
   it("routes admin and manager to dashboard first", () => {

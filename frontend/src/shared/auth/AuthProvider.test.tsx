@@ -11,7 +11,6 @@ const authMocks = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
-  signUp: vi.fn(),
 }));
 
 const userServiceMocks = vi.hoisted(() => ({
@@ -67,7 +66,6 @@ function Probe() {
       <div data-testid="email">{auth.user?.email ?? "none"}</div>
       <div data-testid="profile-email">{auth.profile?.email ?? "none"}</div>
       <button onClick={() => auth.login("admin@example.com", "secret")}>login</button>
-      <button onClick={() => auth.register("new@example.com", "secret")}>register</button>
       <button onClick={() => auth.logout()}>logout</button>
       <button onClick={() => auth.refreshProfile()}>refresh</button>
     </div>
@@ -87,7 +85,6 @@ describe("AuthProvider", () => {
     });
     authMocks.signInWithPassword.mockResolvedValue({ data: { session: makeSession() }, error: null });
     authMocks.signOut.mockResolvedValue({ error: null });
-    authMocks.signUp.mockResolvedValue({ data: { session: null }, error: null });
     userServiceMocks.me.mockResolvedValue(makeProfile());
   });
 
@@ -188,7 +185,7 @@ describe("AuthProvider", () => {
     expect(userServiceMocks.me).toHaveBeenCalledTimes(1);
   });
 
-  it("calls Supabase login, register, and logout", async () => {
+  it("calls Supabase login and logout", async () => {
     const user = userEvent.setup();
     render(
       <AuthProvider>
@@ -197,15 +194,10 @@ describe("AuthProvider", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "login" }));
-    await user.click(screen.getByRole("button", { name: "register" }));
     await user.click(screen.getByRole("button", { name: "logout" }));
 
     expect(authMocks.signInWithPassword).toHaveBeenCalledWith({
       email: "admin@example.com",
-      password: "secret",
-    });
-    expect(authMocks.signUp).toHaveBeenCalledWith({
-      email: "new@example.com",
       password: "secret",
     });
     expect(authMocks.signOut).toHaveBeenCalled();

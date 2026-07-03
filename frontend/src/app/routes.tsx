@@ -8,20 +8,39 @@ import { ShippingProvidersPage } from "../pages/ShippingProvidersPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ProfilePage } from "../pages/ProfilePage";
-import { RegisterPage } from "../pages/RegisterPage";
 import { UsersPage } from "../pages/UsersPage";
-import { getFirstAllowedPath } from "../routes/routes";
+import { canAccessPath, getFirstAllowedPath } from "../routes/routes";
 import { RequireAuth } from "../shared/auth/RequireAuth";
 import { useAuth } from "../shared/auth/useAuth";
 
-function ProtectedPage({ children }: { children: ReactNode }) {
+function ProtectedPage({ children, path }: { children: ReactNode; path?: string }) {
   const location = useLocation();
 
   return (
     <RequireAuth>
-      <AppLayout activePath={location.pathname}>{children}</AppLayout>
+      <ProtectedRouteContent activePath={location.pathname} path={path}>
+        {children}
+      </ProtectedRouteContent>
     </RequireAuth>
   );
+}
+
+function ProtectedRouteContent({
+  activePath,
+  children,
+  path,
+}: {
+  activePath: string;
+  children: ReactNode;
+  path?: string;
+}) {
+  const { profile } = useAuth();
+
+  if (path && !canAccessPath(profile, path)) {
+    return <Navigate replace to={getFirstAllowedPath(profile)} />;
+  }
+
+  return <AppLayout activePath={activePath}>{children}</AppLayout>;
 }
 
 function FirstAllowedRedirect() {
@@ -34,7 +53,6 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<LoginPage />} path="/login" />
-      <Route element={<RegisterPage />} path="/register" />
       <Route
         element={
           <ProtectedPage>
@@ -45,7 +63,7 @@ export function AppRoutes() {
       />
       <Route
         element={
-          <ProtectedPage>
+          <ProtectedPage path="/dashboard">
             <DashboardPage />
           </ProtectedPage>
         }
@@ -53,7 +71,7 @@ export function AppRoutes() {
       />
       <Route
         element={
-          <ProtectedPage>
+          <ProtectedPage path="/sales">
             <CatalogPage />
           </ProtectedPage>
         }
@@ -61,7 +79,7 @@ export function AppRoutes() {
       />
       <Route
         element={
-          <ProtectedPage>
+          <ProtectedPage path="/inventory">
             <InventoryPage />
           </ProtectedPage>
         }
@@ -69,7 +87,7 @@ export function AppRoutes() {
       />
       <Route
         element={
-          <ProtectedPage>
+          <ProtectedPage path="/orders">
             <OrdersPage />
           </ProtectedPage>
         }
@@ -77,7 +95,7 @@ export function AppRoutes() {
       />
       <Route
         element={
-          <ProtectedPage>
+          <ProtectedPage path="/shipping-providers">
             <ShippingProvidersPage />
           </ProtectedPage>
         }
@@ -85,7 +103,7 @@ export function AppRoutes() {
       />
       <Route
         element={
-          <ProtectedPage>
+          <ProtectedPage path="/users">
             <UsersPage />
           </ProtectedPage>
         }
@@ -93,7 +111,7 @@ export function AppRoutes() {
       />
       <Route
         element={
-          <ProtectedPage>
+          <ProtectedPage path="/profile">
             <ProfilePage />
           </ProtectedPage>
         }

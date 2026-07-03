@@ -190,7 +190,7 @@ export function UsersPage() {
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] gap-5">
         <form className="bg-white rounded-2xl border border-divider shadow-soft-md p-5 md:p-6 space-y-5" onSubmit={handleCreate}>
           <SectionTitle icon={<UserPlus size={18} />} title="Tạo người dùng" />
-          <UserFields form={createForm} onChange={setCreateForm} requirePassword />
+          <UserFields actorRole={actorRole} form={createForm} onChange={setCreateForm} requirePassword />
           <PermissionChecks form={createForm} onChange={setCreateForm} />
           <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSaving} type="submit">
             <UserPlus size={18} />
@@ -256,7 +256,7 @@ export function UsersPage() {
               </p>
             ) : (
               <>
-                <UserFields form={editForm} onChange={setEditForm} readonlyEmail />
+                <UserFields actorRole={actorRole} form={editForm} onChange={setEditForm} readonlyEmail />
                 <PermissionChecks form={editForm} onChange={setEditForm} />
                 <button className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSaving} type="submit">
                   <Save size={18} />
@@ -285,45 +285,48 @@ export function UsersPage() {
     </div>
   );
 
-  function UserFields({
-    form,
-    onChange,
-    readonlyEmail = false,
-    requirePassword = false,
-  }: {
-    form: UserForm;
-    onChange: (next: UserForm) => void;
-    readonlyEmail?: boolean;
-    requirePassword?: boolean;
-  }) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="Email">
-          <input autoComplete="email" className={inputClass} disabled={readonlyEmail} onChange={(event) => onChange({ ...form, email: event.target.value })} required={!readonlyEmail} type="email" value={form.email} />
+}
+
+function UserFields({
+  actorRole,
+  form,
+  onChange,
+  readonlyEmail = false,
+  requirePassword = false,
+}: {
+  actorRole: AppRole;
+  form: UserForm;
+  onChange: (next: UserForm) => void;
+  readonlyEmail?: boolean;
+  requirePassword?: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <Field label="Email">
+        <input autoComplete="email" className={inputClass} disabled={readonlyEmail} onChange={(event) => onChange({ ...form, email: event.target.value })} required={!readonlyEmail} type="email" value={form.email} />
+      </Field>
+      {requirePassword && (
+        <Field label="Mật khẩu tạm thời">
+          <input autoComplete="new-password" className={inputClass} minLength={6} onChange={(event) => onChange({ ...form, password: event.target.value })} required type="password" value={form.password} />
         </Field>
-        {requirePassword && (
-          <Field label="Mật khẩu tạm thời">
-            <input autoComplete="new-password" className={inputClass} minLength={6} onChange={(event) => onChange({ ...form, password: event.target.value })} required type="password" value={form.password} />
-          </Field>
-        )}
-        <Field label="Họ và tên">
-          <input autoComplete="name" className={inputClass} onChange={(event) => onChange({ ...form, fullName: event.target.value })} type="text" value={form.fullName} />
-        </Field>
-        <Field label="Ngày sinh">
-          <input className={inputClass} onChange={(event) => onChange({ ...form, dateOfBirth: event.target.value })} type="date" value={form.dateOfBirth} />
-        </Field>
-        <Field label="Vai trò">
-          <select className={inputClass} onChange={(event) => onChange({ ...form, role: event.target.value as AssignableRole })} value={form.role}>
-            {assignableRoles.filter((role) => canSelectRole(actorRole, role)).map((role) => (
-              <option key={role} value={role}>
-                {roleLabels[role]}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-    );
-  }
+      )}
+      <Field label="Họ và tên">
+        <input autoComplete="name" className={inputClass} onChange={(event) => onChange({ ...form, fullName: event.target.value })} type="text" value={form.fullName} />
+      </Field>
+      <Field label="Ngày sinh">
+        <input className={inputClass} onChange={(event) => onChange({ ...form, dateOfBirth: event.target.value })} type="date" value={form.dateOfBirth} />
+      </Field>
+      <Field label="Vai trò">
+        <select className={inputClass} onChange={(event) => onChange({ ...form, role: event.target.value as AssignableRole })} value={form.role}>
+          {assignableRoles.filter((role) => canSelectRole(actorRole, role)).map((role) => (
+            <option key={role} value={role}>
+              {roleLabels[role]}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </div>
+  );
 }
 
 function PermissionChecks({ form, onChange }: { form: UserForm; onChange: (next: UserForm) => void }) {

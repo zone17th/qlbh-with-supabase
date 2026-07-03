@@ -1,9 +1,9 @@
 import { LogIn } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 
 import { LogoIcon } from "../components/LogoIcon";
-import { getFirstAllowedPath } from "../routes/routes";
+import { getAllowedPath } from "../routes/routes";
 import { useAuth } from "../shared/auth/useAuth";
 
 type LoginLocationState = {
@@ -36,7 +36,7 @@ export function LoginPage() {
   }
 
   if (user) {
-    return <Navigate replace to={from ?? getFirstAllowedPath(profile)} />;
+    return <Navigate replace to={getAllowedPath(profile, from)} />;
   }
 
   return (
@@ -93,10 +93,7 @@ export function LoginPage() {
         </button>
 
         <p className="text-center text-sm text-muted">
-          Chua co tai khoan?{" "}
-          <Link className="font-bold text-brand-700 hover:text-brand-600" to="/register">
-            Dang ky
-          </Link>
+          Tài khoản do quản trị viên hoặc quản lý cấp.
         </p>
       </form>
     </main>

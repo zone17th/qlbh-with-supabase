@@ -12,7 +12,6 @@ type AuthContextValue = {
   isLoading: boolean;
   refreshProfile(): Promise<void>;
   login(email: string, password: string): Promise<void>;
-  register(email: string, password: string): Promise<void>;
   logout(): Promise<void>;
 };
 
@@ -111,12 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await applySession(data.session);
   }, [applySession]);
 
-  const register = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    throwIfAuthError(error);
-    await applySession(data.session);
-  }, [applySession]);
-
   const logout = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
     throwIfAuthError(error);
@@ -131,10 +124,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       refreshProfile,
       login,
-      register,
       logout,
     }),
-    [isLoading, login, logout, profile, refreshProfile, register, session],
+    [isLoading, login, logout, profile, refreshProfile, session],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -48,3 +48,15 @@ export function getVisibleRoutes(profile: UserProfile | null): AppRoute[] {
 export function getFirstAllowedPath(profile: UserProfile | null): string {
   return getVisibleRoutes(profile)[0]?.path ?? "/profile";
 }
+
+export function canAccessPath(profile: UserProfile | null, path: string): boolean {
+  if (path === "/profile") return true;
+
+  const route = routes.find((item) => item.path === path);
+  if (!route) return false;
+  return !route.module || !route.action || hasPermission(profile, route.module, route.action);
+}
+
+export function getAllowedPath(profile: UserProfile | null, path?: string): string {
+  return path && canAccessPath(profile, path) ? path : getFirstAllowedPath(profile);
+}
