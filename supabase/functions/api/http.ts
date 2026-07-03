@@ -117,8 +117,13 @@ export function trimOrNull(value: unknown): string | null {
 export function normalizePath(pathname: string): string {
   const functionPrefix = "/functions/v1/api";
   const functionApiPrefix = `${functionPrefix}/api/v1`;
+  const forwardedFunctionPrefix = "/api";
+  const forwardedFunctionApiPrefix = `${forwardedFunctionPrefix}/api/v1`;
 
-  if (pathname === "/health" || pathname === `${functionPrefix}/health`) {
+  if (
+    pathname === "/health" || pathname === `${functionPrefix}/health` ||
+    pathname === `${forwardedFunctionPrefix}/health`
+  ) {
     return "/health";
   }
   if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) {
@@ -128,6 +133,12 @@ export function normalizePath(pathname: string): string {
     pathname === functionApiPrefix || pathname.startsWith(`${functionApiPrefix}/`)
   ) {
     return pathname.slice(functionPrefix.length);
+  }
+  if (
+    pathname === forwardedFunctionApiPrefix ||
+    pathname.startsWith(`${forwardedFunctionApiPrefix}/`)
+  ) {
+    return pathname.slice(forwardedFunctionPrefix.length);
   }
   return pathname;
 }

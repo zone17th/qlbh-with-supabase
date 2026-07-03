@@ -15,6 +15,12 @@ Deno.test("normalizePath strips known Supabase function prefix", () => {
   assertEquals(normalizePath("/functions/v1/api/health"), "/health");
 });
 
+Deno.test("normalizePath strips forwarded function-name prefix", () => {
+  assertEquals(normalizePath("/api/health"), "/health");
+  assertEquals(normalizePath("/api/api/v1/me"), "/api/v1/me");
+  assertEquals(normalizePath("/api/api/v1/products"), "/api/v1/products");
+});
+
 Deno.test("normalizePath does not accept arbitrary api substrings", () => {
   assertEquals(normalizePath("/x/api/v1/products"), "/x/api/v1/products");
   assertEquals(normalizePath("/x/health"), "/x/health");
