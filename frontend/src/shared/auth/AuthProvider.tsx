@@ -35,9 +35,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applySession = useCallback(async (nextSession: Session | null) => {
     const currentLoad = ++loadId.current;
-    setIsLoading(true);
-    setCurrentSession(null);
-    setProfile(null);
+    const currentSession = sessionRef.current;
+    const shouldPreserveCurrentSession = Boolean(
+      nextSession && currentSession?.user.id === nextSession.user.id,
+    );
+
+    if (shouldPreserveCurrentSession) {
+      setCurrentSession(nextSession);
+    } else {
+      setIsLoading(true);
+      setCurrentSession(null);
+      setProfile(null);
+    }
 
     if (!nextSession) {
       setIsLoading(false);
@@ -51,6 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setCurrentSession(nextSession);
     } catch (error) {
       if (currentLoad !== loadId.current) return;
+      setCurrentSession(null);
+      setProfile(null);
       await supabase.auth.signOut().catch(() => undefined);
     } finally {
       if (currentLoad === loadId.current) setIsLoading(false);

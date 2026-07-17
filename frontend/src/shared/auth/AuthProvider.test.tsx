@@ -186,6 +186,35 @@ describe("AuthProvider", () => {
     expect(userServiceMocks.me).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the current user visible while refreshing the same session", async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com"));
+
+    const refresh = deferred<ReturnType<typeof makeProfile>>();
+    userServiceMocks.me.mockReturnValueOnce(refresh.promise);
+    const callback = authMocks.onAuthStateChange.mock.calls[0][0];
+
+    await act(async () => {
+      callback("TOKEN_REFRESHED", makeSession("admin@example.com"));
+    });
+
+    expect(screen.getByTestId("loading")).toHaveTextContent("false");
+    expect(screen.getByTestId("email")).toHaveTextContent("admin@example.com");
+    expect(screen.getByTestId("profile-email")).toHaveTextContent("admin@example.com");
+
+    await act(async () => {
+      refresh.resolve(makeProfile("admin@example.com"));
+      await refresh.promise;
+    });
+
+    await waitFor(() => expect(screen.getByTestId("loading")).toHaveTextContent("false"));
+  });
+
   it("calls Supabase login and logout", async () => {
     const user = userEvent.setup();
     render(
