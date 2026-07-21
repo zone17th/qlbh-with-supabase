@@ -6,6 +6,7 @@ import { DatePicker } from "../components/DatePicker";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
+import { SearchableSelect } from "../components/SearchableSelect";
 import { StatusBadge } from "../components/StatusBadge";
 import { catalogService } from "../services/catalogService";
 import { inventoryService } from "../services/inventoryService";
@@ -561,26 +562,39 @@ export function OrdersPage() {
                             <div className="grid grid-cols-1 gap-3">
                               <div>
                                 <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Sản phẩm</label>
-                                <select value={item.productId} onChange={(e) => updateItem(index, { productId: Number(e.target.value), variantName: "", importTransactionId: 0 })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_productId`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                  <option value={0}>Chọn SP</option>
-                                  {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                                </select>
+                                <SearchableSelect
+                                  buttonClassName={fieldErrors[`item_${index}_productId`] ? "border-red-400 focus:ring-red-500" : ""}
+                                  label="Sản phẩm"
+                                  onChange={(value) => updateItem(index, { productId: value ?? 0, variantName: "", importTransactionId: 0 })}
+                                  options={products.map((p) => ({ value: p.id, label: p.name }))}
+                                  placeholder="Chọn SP"
+                                  value={item.productId || null}
+                                />
                                 {fieldErrors[`item_${index}_productId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_productId`]}</div>}
                               </div>
                               <div>
                                 <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Phân loại</label>
-                                <select value={item.variantName} onChange={(e) => { updateItem(index, { variantName: e.target.value, importTransactionId: 0 }); void refreshLots(index, item.productId, e.target.value); }} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                  <option value="">Chọn loại</option>
-                                  {product?.variants.map((v) => <option key={v.variantName} value={v.variantName}>{v.variantName}</option>)}
-                                </select>
+                                <SearchableSelect
+                                  buttonClassName={fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : ""}
+                                  label="Phân loại"
+                                  onChange={(value) => { const nextValue = value ?? ""; updateItem(index, { variantName: nextValue, importTransactionId: 0 }); void refreshLots(index, item.productId, nextValue); }}
+                                  options={product?.variants.map((v) => ({ value: v.variantName, label: v.variantName })) ?? []}
+                                  placeholder="Chọn loại"
+                                  value={item.variantName || null}
+                                />
                                 {fieldErrors[`item_${index}_variantName`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_variantName`]}</div>}
                               </div>
                               <div>
                                 <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Lô tham chiếu</label>
-                                <select value={item.importTransactionId ?? 0} onFocus={() => void refreshLots(index, item.productId, item.variantName)} onChange={(e) => updateItem(index, { importTransactionId: Number(e.target.value) })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_importTransactionId`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                  <option value={0}>Chọn lô (Bắt buộc)</option>
-                                  {lots.map((o) => <option key={o.id} value={o.id}>#{o.id} - {o.batchCode || 'No batch'}</option>)}
-                                </select>
+                                <SearchableSelect
+                                  buttonClassName={fieldErrors[`item_${index}_importTransactionId`] ? "border-red-400 focus:ring-red-500" : ""}
+                                  label="Lô tham chiếu"
+                                  onChange={(value) => updateItem(index, { importTransactionId: value ?? 0 })}
+                                  onOpen={() => void refreshLots(index, item.productId, item.variantName)}
+                                  options={lots.map((o) => ({ value: o.id, label: `#${o.id}`, description: o.batchCode ? `${o.batchCode} · còn ${formatNumber(o.sellableQuantity)}` : `còn ${formatNumber(o.sellableQuantity)}` }))}
+                                  placeholder="Chọn lô (Bắt buộc)"
+                                  value={item.importTransactionId || null}
+                                />
                                 {fieldErrors[`item_${index}_importTransactionId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_importTransactionId`]}</div>}
                               </div>
                             </div>
@@ -644,24 +658,37 @@ export function OrdersPage() {
                           return (
                             <tr key={index} className="hover:bg-brand-50/50">
                               <td className="p-2">
-                                <select value={item.productId} onChange={(e) => updateItem(index, { productId: Number(e.target.value), variantName: "", importTransactionId: 0 })} className={`w-full px-2 py-1.5 border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_productId`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                  <option value={0}>Chọn SP</option>
-                                  {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                                </select>
+                                <SearchableSelect
+                                  buttonClassName={`h-8 rounded text-xs focus:ring-1 ${fieldErrors[`item_${index}_productId`] ? "border-red-400 focus:ring-red-500" : ""}`}
+                                  label="Sản phẩm"
+                                  onChange={(value) => updateItem(index, { productId: value ?? 0, variantName: "", importTransactionId: 0 })}
+                                  options={products.map((p) => ({ value: p.id, label: p.name }))}
+                                  placeholder="Chọn SP"
+                                  value={item.productId || null}
+                                />
                                 {fieldErrors[`item_${index}_productId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_productId`]}</div>}
                               </td>
                               <td className="p-2">
-                                <select value={item.variantName} onChange={(e) => { updateItem(index, { variantName: e.target.value, importTransactionId: 0 }); void refreshLots(index, item.productId, e.target.value); }} className={`w-full px-2 py-1.5 border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                  <option value="">Chọn loại</option>
-                                  {product?.variants.map((v) => <option key={v.variantName} value={v.variantName}>{v.variantName}</option>)}
-                                </select>
+                                <SearchableSelect
+                                  buttonClassName={`h-8 rounded text-xs focus:ring-1 ${fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : ""}`}
+                                  label="Phân loại"
+                                  onChange={(value) => { const nextValue = value ?? ""; updateItem(index, { variantName: nextValue, importTransactionId: 0 }); void refreshLots(index, item.productId, nextValue); }}
+                                  options={product?.variants.map((v) => ({ value: v.variantName, label: v.variantName })) ?? []}
+                                  placeholder="Chọn loại"
+                                  value={item.variantName || null}
+                                />
                                 {fieldErrors[`item_${index}_variantName`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_variantName`]}</div>}
                               </td>
                               <td className="p-2">
-                                <select value={item.importTransactionId ?? 0} onFocus={() => void refreshLots(index, item.productId, item.variantName)} onChange={(e) => updateItem(index, { importTransactionId: Number(e.target.value) })} className={`w-full px-2 py-1.5 border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand-400 ${fieldErrors[`item_${index}_importTransactionId`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                  <option value={0}>Chọn lô (Bắt buộc)</option>
-                                  {lots.map((o) => <option key={o.id} value={o.id}>#{o.id} - {o.batchCode || 'No batch'}</option>)}
-                                </select>
+                                <SearchableSelect
+                                  buttonClassName={`h-8 rounded text-xs focus:ring-1 ${fieldErrors[`item_${index}_importTransactionId`] ? "border-red-400 focus:ring-red-500" : ""}`}
+                                  label="Lô tham chiếu"
+                                  onChange={(value) => updateItem(index, { importTransactionId: value ?? 0 })}
+                                  onOpen={() => void refreshLots(index, item.productId, item.variantName)}
+                                  options={lots.map((o) => ({ value: o.id, label: `#${o.id}`, description: o.batchCode ? `${o.batchCode} · còn ${formatNumber(o.sellableQuantity)}` : `còn ${formatNumber(o.sellableQuantity)}` }))}
+                                  placeholder="Chọn lô (Bắt buộc)"
+                                  value={item.importTransactionId || null}
+                                />
                                 {fieldErrors[`item_${index}_importTransactionId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_importTransactionId`]}</div>}
                               </td>
                               <td className="p-2 text-center font-medium text-muted">{formatNumber(stock)}</td>
@@ -817,20 +844,28 @@ export function OrdersPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex flex-col">
                   <label className="text-sm font-medium text-ink/80 mb-2">Provider lưu</label>
-                  <select value={shippingForm.shippingProviderId} onChange={(e) => {
-                    const providerId = Number(e.target.value);
-                    const provider = providers.find((item) => item.id === providerId);
-                    setShippingForm({
-                      ...shippingForm,
-                      shippingProviderId: providerId,
-                      shippingProviderName: provider ? "" : shippingForm.shippingProviderName,
-                      shipperName: provider?.shippers[0]?.shipperName ?? shippingForm.shipperName,
-                      shipperPhone: provider?.shippers[0]?.shipperPhone ?? shippingForm.shipperPhone,
-                    });
-                  }} className="px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 h-[38px]">
-                    <option value={0}>Nhập tay</option>
-                    {providers.map((p) => <option key={p.id} value={p.id}>{p.providerName}</option>)}
-                  </select>
+                  <SearchableSelect
+                    clearLabel="Nhập tay"
+                    label="Provider lưu"
+                    onChange={(value) => {
+                      const providerId = value ?? 0;
+                      const provider = providers.find((item) => item.id === providerId);
+                      setShippingForm({
+                        ...shippingForm,
+                        shippingProviderId: providerId,
+                        shippingProviderName: provider ? "" : shippingForm.shippingProviderName,
+                        shipperName: provider?.shippers[0]?.shipperName ?? shippingForm.shipperName,
+                        shipperPhone: provider?.shippers[0]?.shipperPhone ?? shippingForm.shipperPhone,
+                      });
+                    }}
+                    options={providers.map((provider) => ({
+                      value: provider.id,
+                      label: provider.providerName,
+                      description: provider.shippers.map((shipper) => shipper.shipperName).filter(Boolean).join(", ") || undefined,
+                    }))}
+                    placeholder="Nhập tay"
+                    value={shippingForm.shippingProviderId || null}
+                  />
                 </div>
                 <div className="flex flex-col">
                   <label className="text-sm font-medium text-ink/80 mb-2">Provider nhập tay</label>

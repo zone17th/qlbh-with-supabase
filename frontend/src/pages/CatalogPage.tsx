@@ -5,6 +5,7 @@ import { DataState } from "../components/DataState";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
+import { SearchableSelect } from "../components/SearchableSelect";
 import { catalogService } from "../services/catalogService";
 import type { Product, ProductCategory } from "../types/models";
 import type { CategoryForm, ProductForm } from "../types/forms";
@@ -346,16 +347,14 @@ export function CatalogPage() {
                       </div>
                       <div className="flex flex-col">
                         <label className="text-sm font-medium text-ink/80 mb-2 required-label">Danh mục</label>
-                        <select
-                          value={productForm.categoryId}
-                          onChange={(e) => setProductForm({ ...productForm, categoryId: Number(e.target.value) })}
-                          className={`px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition-colors h-[38px] ${fieldErrors.categoryId ? "border-red-400 focus:ring-red-500" : "border-divider"}`}
-                        >
-                          <option value={0}>Chọn danh mục</option>
-                          {categoryOptions.map((cat) => (
-                            <option key={cat.id} value={cat.id}>{cat.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect
+                          buttonClassName={fieldErrors.categoryId ? "border-red-400 focus:ring-red-500" : ""}
+                          label="Danh mục"
+                          onChange={(value) => setProductForm({ ...productForm, categoryId: value ?? 0 })}
+                          options={categoryOptions.map((cat) => ({ value: cat.id, label: cat.name }))}
+                          placeholder="Chọn danh mục"
+                          value={productForm.categoryId || null}
+                        />
                         {fieldErrors.categoryId && <div className="text-red-500 text-xs mt-1">{fieldErrors.categoryId}</div>}
                       </div>
                       <div className="flex flex-col">
@@ -470,16 +469,14 @@ export function CatalogPage() {
                       </div>
                       <div className="flex flex-col">
                         <label className="text-sm font-medium text-ink/80 mb-2">Danh mục</label>
-                        <select
-                          value={filterCategoryId}
-                          onChange={(e) => setFilterCategoryId(Number(e.target.value))}
-                          className="px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
-                        >
-                          <option value={0}>Tất cả danh mục</option>
-                          {categoryOptions.map((cat) => (
-                            <option key={cat.id} value={cat.id}>{cat.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect
+                          clearLabel="Tất cả danh mục"
+                          label="Danh mục"
+                          onChange={(value) => setFilterCategoryId(value ?? 0)}
+                          options={categoryOptions.map((cat) => ({ value: cat.id, label: cat.name }))}
+                          placeholder="Tất cả danh mục"
+                          value={filterCategoryId || null}
+                        />
                       </div>
                     </div>
                     <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 pt-3 sm:flex">

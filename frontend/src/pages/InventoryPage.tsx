@@ -6,6 +6,7 @@ import { DatePicker } from "../components/DatePicker";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
+import { SearchableSelect } from "../components/SearchableSelect";
 import { catalogService } from "../services/catalogService";
 import { inventoryService } from "../services/inventoryService";
 import type { InventoryImportOption, InventorySummary, InventoryTransaction, Product } from "../types/models";
@@ -368,10 +369,14 @@ export function InventoryPage() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="flex flex-col md:col-span-1">
                   <label className="text-sm font-medium text-ink/80 mb-1 required-label">Sản phẩm</label>
-                  <select value={importForm.productId} onChange={(e) => setImportForm({ ...importForm, productId: Number(e.target.value), items: [{ ...importForm.items[0], variantName: "" }] })} className={`px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 h-[38px] ${fieldErrors.productId ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                    <option value={0}>Chọn sản phẩm</option>
-                    {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
+                  <SearchableSelect
+                    buttonClassName={fieldErrors.productId ? "border-red-400 focus:ring-red-500" : ""}
+                    label="Sản phẩm"
+                    onChange={(value) => setImportForm({ ...importForm, productId: value ?? 0, items: [{ ...importForm.items[0], variantName: "" }] })}
+                    options={products.map((p) => ({ value: p.id, label: p.name }))}
+                    placeholder="Chọn sản phẩm"
+                    value={importForm.productId || null}
+                  />
                   {fieldErrors.productId && <div className="text-red-500 text-xs mt-1">{fieldErrors.productId}</div>}
                 </div>
                 <div className="flex flex-col md:col-span-1">
@@ -404,10 +409,18 @@ export function InventoryPage() {
                       <div key={index} className="flex flex-col gap-1 mb-2">
                         <div className="flex flex-nowrap gap-2 items-start">
                           <div className="flex-1 min-w-[200px]">
-                            <select value={item.variantName} onChange={(e) => { const next = [...importForm.items]; next[index] = { ...item, variantName: e.target.value }; setImportForm({ ...importForm, items: next }); }} className={`w-full px-3 py-2 border rounded-lg text-sm h-[38px] ${fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                              <option value="">Phân loại</option>
-                              {selectedImportProduct?.variants.map((v) => <option key={v.variantName} value={v.variantName}>{v.variantName}</option>)}
-                            </select>
+                            <SearchableSelect
+                              buttonClassName={fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : ""}
+                              label="Phân loại"
+                              onChange={(value) => {
+                                const next = [...importForm.items];
+                                next[index] = { ...item, variantName: value ?? "" };
+                                setImportForm({ ...importForm, items: next });
+                              }}
+                              options={selectedImportProduct?.variants.map((v) => ({ value: v.variantName, label: v.variantName })) ?? []}
+                              placeholder="Phân loại"
+                              value={item.variantName || null}
+                            />
                             {fieldErrors[`item_${index}_variantName`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_variantName`]}</div>}
                           </div>
                           <div className="w-32 shrink-0">
@@ -442,10 +455,14 @@ export function InventoryPage() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="flex flex-col md:col-span-1">
                   <label className="text-sm font-medium text-ink/80 mb-1 required-label">Sản phẩm</label>
-                  <select value={exportForm.productId} onChange={(e) => setExportForm({ ...exportForm, productId: Number(e.target.value), items: [{ variantName: "", importTransactionId: 0, quantity: 1 }] })} className={`px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 h-[38px] ${fieldErrors.productId ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                    <option value={0}>Chọn sản phẩm</option>
-                    {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
+                  <SearchableSelect
+                    buttonClassName={fieldErrors.productId ? "border-red-400 focus:ring-red-500" : ""}
+                    label="Sản phẩm"
+                    onChange={(value) => setExportForm({ ...exportForm, productId: value ?? 0, items: [{ variantName: "", importTransactionId: 0, quantity: 1 }] })}
+                    options={products.map((p) => ({ value: p.id, label: p.name }))}
+                    placeholder="Chọn sản phẩm"
+                    value={exportForm.productId || null}
+                  />
                   {fieldErrors.productId && <div className="text-red-500 text-xs mt-1">{fieldErrors.productId}</div>}
                 </div>
                 <div className="flex flex-col md:col-span-1">
@@ -476,17 +493,32 @@ export function InventoryPage() {
                         <div key={index} className="flex flex-col gap-1 mb-2">
                           <div className="flex flex-nowrap gap-2 items-start">
                             <div className="flex-1 min-w-[200px]">
-                              <select value={item.variantName} onChange={(e) => { const v = e.target.value; const next = [...exportForm.items]; next[index] = { ...item, variantName: v, importTransactionId: 0 }; setExportForm({ ...exportForm, items: next }); void loadLotOptions(index, v); }} className={`w-full px-3 py-2 border rounded-lg text-sm h-[38px] ${fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                <option value="">Phân loại</option>
-                                {selectedExportProduct?.variants.map((v) => <option key={v.variantName} value={v.variantName}>{v.variantName}</option>)}
-                              </select>
+                              <SearchableSelect
+                                buttonClassName={fieldErrors[`item_${index}_variantName`] ? "border-red-400 focus:ring-red-500" : ""}
+                                label="Phân loại"
+                                onChange={(value) => {
+                                  const nextValue = value ?? "";
+                                  const next = [...exportForm.items];
+                                  next[index] = { ...item, variantName: nextValue, importTransactionId: 0 };
+                                  setExportForm({ ...exportForm, items: next });
+                                  void loadLotOptions(index, nextValue);
+                                }}
+                                options={selectedExportProduct?.variants.map((v) => ({ value: v.variantName, label: v.variantName })) ?? []}
+                                placeholder="Phân loại"
+                                value={item.variantName || null}
+                              />
                               {fieldErrors[`item_${index}_variantName`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_variantName`]}</div>}
                             </div>
                             <div className="flex-1 min-w-[200px]">
-                              <select value={item.importTransactionId} onFocus={() => void loadLotOptions(index, item.variantName)} onChange={(e) => { const next = [...exportForm.items]; next[index] = { ...item, importTransactionId: Number(e.target.value) }; setExportForm({ ...exportForm, items: next }); }} className={`w-full px-3 py-2 border rounded-lg text-sm h-[38px] ${fieldErrors[`item_${index}_importTransactionId`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`}>
-                                <option value={0}>Chọn lô</option>
-                                {options.map((o) => <option key={o.id} value={o.id}>#{o.id} còn {formatNumber(o.sellableQuantity)}</option>)}
-                              </select>
+                              <SearchableSelect
+                                buttonClassName={fieldErrors[`item_${index}_importTransactionId`] ? "border-red-400 focus:ring-red-500" : ""}
+                                label="Lô nhập"
+                                onChange={(value) => { const next = [...exportForm.items]; next[index] = { ...item, importTransactionId: value ?? 0 }; setExportForm({ ...exportForm, items: next }); }}
+                                onOpen={() => void loadLotOptions(index, item.variantName)}
+                                options={options.map((o) => ({ value: o.id, label: `#${o.id}`, description: `${o.batchCode || "No batch"} · còn ${formatNumber(o.sellableQuantity)}` }))}
+                                placeholder="Chọn lô"
+                                value={item.importTransactionId || null}
+                              />
                               {fieldErrors[`item_${index}_importTransactionId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_importTransactionId`]}</div>}
                             </div>
                             <div className="w-32 shrink-0">
@@ -553,10 +585,14 @@ export function InventoryPage() {
         <div className="p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
           <div className="flex flex-col flex-1 min-w-[200px]">
             <label className="text-sm font-semibold text-muted mb-1">Sản phẩm</label>
-            <select value={sumProductId} onChange={(e) => setSumProductId(e.target.value ? Number(e.target.value) : "")} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
-              <option value="">Tất cả sản phẩm</option>
-              {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <SearchableSelect
+              clearLabel="Tất cả sản phẩm"
+              label="Sản phẩm"
+              onChange={(value) => setSumProductId(value ?? "")}
+              options={products.map((p) => ({ value: p.id, label: p.name }))}
+              placeholder="Tất cả sản phẩm"
+              value={sumProductId || null}
+            />
           </div>
           {/* <div className="flex flex-col flex-1 min-w-[200px]">
               <label className="text-sm font-semibold text-muted mb-1">Phân loại</label>
@@ -678,10 +714,14 @@ export function InventoryPage() {
           </div>
           <div className="flex flex-col flex-1 min-w-[150px]">
             <label className="text-sm font-semibold text-muted mb-1">Sản phẩm</label>
-            <select value={txProductId} onChange={(e) => setTxProductId(e.target.value ? Number(e.target.value) : "")} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
-              <option value="">Tất cả sản phẩm</option>
-              {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <SearchableSelect
+              clearLabel="Tất cả sản phẩm"
+              label="Sản phẩm"
+              onChange={(value) => setTxProductId(value ?? "")}
+              options={products.map((p) => ({ value: p.id, label: p.name }))}
+              placeholder="Tất cả sản phẩm"
+              value={txProductId || null}
+            />
           </div>
           {/* <div className="flex flex-col flex-1 min-w-[150px]">
               <label className="text-sm font-semibold text-muted mb-1">Phân loại</label>
