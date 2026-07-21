@@ -79,4 +79,21 @@ describe("SearchableSelect", () => {
 
     expect(screen.getByText("Không có kết quả phù hợp")).toBeInTheDocument();
   });
+
+  it("can show a detailed selected label while keeping the option list compact", () => {
+    render(
+      <SearchableSelect<number>
+        label="Lo tham chieu"
+        onChange={vi.fn()}
+        options={[{ value: 38, label: "#38", description: "13-03-2026 - con 2" }]}
+        placeholder="Chon lo"
+        selectedLabel="#38 - 13-03-2026 - gia nhap 163.630 VND - con 2"
+        value={38}
+      />,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Lo tham chieu" })).toHaveTextContent(
+      "#38 - 13-03-2026 - gia nhap 163.630 VND - con 2",
+    );
+  });
 });

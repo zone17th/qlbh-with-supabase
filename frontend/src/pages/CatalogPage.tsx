@@ -29,6 +29,10 @@ export function CatalogPage() {
   const [categoryOptions, setCategoryOptions] = useState<ProductCategory[]>([]);
   const [productPage, setProductPage] = useState(0);
   const [categoryPage, setCategoryPage] = useState(0);
+  const [productPageSize, setProductPageSize] = useState(20);
+  const [categoryPageSize, setCategoryPageSize] = useState(20);
+  const [productTotalElements, setProductTotalElements] = useState(0);
+  const [categoryTotalElements, setCategoryTotalElements] = useState(0);
   const [productTotalPages, setProductTotalPages] = useState(0);
   const [categoryTotalPages, setCategoryTotalPages] = useState(0);
   const [productForm, setProductForm] = useState<ProductForm>(emptyProduct);
@@ -84,13 +88,14 @@ export function CatalogPage() {
     setProductLoading(true);
     setError(null);
     try {
-      const result = await catalogService.products({ 
-        page: reset ? 0 : productPage, 
-        size: 20, 
-        name: reset ? "" : keyword, 
-        categoryId: reset ? undefined : (filterCategoryId || undefined) 
+      const result = await catalogService.products({
+        page: reset ? 0 : productPage,
+        size: productPageSize,
+        name: reset ? "" : keyword,
+        categoryId: reset ? undefined : (filterCategoryId || undefined)
       });
       setProducts(result.items);
+      setProductTotalElements(result.totalElements);
       setProductTotalPages(result.totalPages);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -103,8 +108,9 @@ export function CatalogPage() {
     setCategoryLoading(true);
     setError(null);
     try {
-      const result = await catalogService.categories({ page: categoryPage, size: 20 });
+      const result = await catalogService.categories({ page: categoryPage, size: categoryPageSize });
       setCategories(result.items);
+      setCategoryTotalElements(result.totalElements);
       setCategoryTotalPages(result.totalPages);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -121,7 +127,17 @@ export function CatalogPage() {
     if (tab === "PRODUCT") void loadProducts();
     else void loadCategories();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productPage, categoryPage, tab]);
+  }, [productPage, productPageSize, categoryPage, categoryPageSize, tab]);
+
+  function handleProductPageSizeChange(size: number) {
+    setProductPageSize(size);
+    setProductPage(0);
+  }
+
+  function handleCategoryPageSizeChange(size: number) {
+    setCategoryPageSize(size);
+    setCategoryPage(0);
+  }
 
   useEffect(() => {
     if (error) {
@@ -574,26 +590,14 @@ export function CatalogPage() {
                     </>
                   </DataState>
 
-                  {/* Pagination */}
-                  <div className="px-6 py-4 border-t border-divider flex justify-center gap-4 bg-canvas/60 items-center">
-                    <button
-                      onClick={() => setProductPage(Math.max(0, productPage - 1))}
-                      disabled={productPage <= 0}
-                      className="px-4 py-2 border border-divider text-ink/80 rounded-lg text-sm font-medium hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      ← Trước
-                    </button>
-                    <span className="text-sm">
-                      Trang <strong>{productPage + 1}</strong> / <strong>{Math.max(productTotalPages, 1)}</strong>
-                    </span>
-                    <button
-                      onClick={() => setProductPage(productPage + 1)}
-                      disabled={productPage + 1 >= productTotalPages}
-                      className="px-4 py-2 border border-divider text-ink/80 rounded-lg text-sm font-medium hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      Sau →
-                    </button>
-                  </div>
+                  <Pagination
+                    page={productPage}
+                    pageSize={productPageSize}
+                    totalElements={productTotalElements}
+                    totalPages={productTotalPages}
+                    onChange={setProductPage}
+                    onPageSizeChange={handleProductPageSizeChange}
+                  />
                 </div>
               </div>
             ) : (
@@ -712,25 +716,14 @@ export function CatalogPage() {
                       </tbody>
                     </table>
                   </div>
-                  <div className="px-6 py-4 border-t border-divider flex justify-center gap-4 bg-canvas/60">
-                    <button
-                      onClick={() => setCategoryPage(Math.max(0, categoryPage - 1))}
-                      disabled={categoryPage <= 0}
-                      className="px-4 py-2 border border-divider text-ink/80 rounded-lg text-sm font-medium hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      ← Trước
-                    </button>
-                    <span className="text-sm self-center">
-                      Trang {categoryPage + 1} / {Math.max(categoryTotalPages, 1)}
-                    </span>
-                    <button
-                      onClick={() => setCategoryPage(categoryPage + 1)}
-                      disabled={categoryPage + 1 >= categoryTotalPages}
-                      className="px-4 py-2 border border-divider text-ink/80 rounded-lg text-sm font-medium hover:bg-canvas disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      Sau →
-                    </button>
-                  </div>
+                  <Pagination
+                    page={categoryPage}
+                    pageSize={categoryPageSize}
+                    totalElements={categoryTotalElements}
+                    totalPages={categoryTotalPages}
+                    onChange={setCategoryPage}
+                    onPageSizeChange={handleCategoryPageSizeChange}
+                  />
                 </div>
                 </DataState>
               </div>

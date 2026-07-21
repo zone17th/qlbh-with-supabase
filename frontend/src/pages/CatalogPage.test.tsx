@@ -98,4 +98,33 @@ describe("CatalogPage", () => {
     dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Thêm danh mục mới" })).toBeInTheDocument();
   });
+
+  it("uses the shared page navigation on the product tab", async () => {
+    catalogMocks.categories.mockResolvedValue({ items: [], page: 0, size: 500, totalElements: 0, totalPages: 0 });
+    catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 53, totalPages: 3 });
+
+    render(<CatalogPage />);
+
+    expect(await screen.findByText("Hiển thị 1-20 / 53")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Số dòng mỗi trang" })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Số trang" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trang đầu" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trang cuối" })).toBeInTheDocument();
+  });
+
+  it("uses the shared page navigation on the category tab", async () => {
+    const user = userEvent.setup();
+    catalogMocks.categories.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 37, totalPages: 2 });
+    catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+
+    render(<CatalogPage />);
+
+    await user.click(screen.getByRole("tab", { name: "Danh mục" }));
+
+    expect(await screen.findByText("Hiển thị 1-20 / 37")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Số dòng mỗi trang" })).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Số trang" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trang đầu" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trang cuối" })).toBeInTheDocument();
+  });
 });

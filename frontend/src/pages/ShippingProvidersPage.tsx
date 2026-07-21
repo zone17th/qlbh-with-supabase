@@ -18,6 +18,8 @@ export function ShippingProvidersPage() {
   const [providers, setProviders] = useState<ShippingProvider[]>([]);
   const [form, setForm] = useState<ShippingProviderForm>(emptyForm);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [keyword, setKeyword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -47,8 +49,9 @@ export function ShippingProvidersPage() {
     setLoading(true);
     setError(null);
     try {
-      const result = await shippingService.list({ page: reset ? 0 : page, size: 20, keyword: reset ? "" : keyword });
+      const result = await shippingService.list({ page: reset ? 0 : page, size: pageSize, keyword: reset ? "" : keyword });
       setProviders(result.items);
+      setTotalElements(result.totalElements);
       setTotalPages(result.totalPages);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -59,7 +62,12 @@ export function ShippingProvidersPage() {
 
   useEffect(() => {
     void load();
-  }, [page]);
+  }, [page, pageSize]);
+
+  function handlePageSizeChange(size: number) {
+    setPageSize(size);
+    setPage(0);
+  }
 
   async function submit() {
     setHasSubmitted(true);
@@ -315,7 +323,14 @@ export function ShippingProvidersPage() {
               </tbody>
             </table>
             </div>
-            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalElements={totalElements}
+              totalPages={totalPages}
+              onChange={setPage}
+              onPageSizeChange={handlePageSizeChange}
+            />
           </div>
         </div>
       </DataState>

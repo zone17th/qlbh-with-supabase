@@ -6,7 +6,7 @@ import { DatePicker } from "../components/DatePicker";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
-import { SearchableSelect } from "../components/SearchableSelect";
+import { SearchableSelect, type SearchableSelectOption } from "../components/SearchableSelect";
 import { StatusBadge } from "../components/StatusBadge";
 import { catalogService } from "../services/catalogService";
 import { inventoryService } from "../services/inventoryService";
@@ -41,6 +41,77 @@ const emptyOrder: OrderForm = {
   extraCosts: [],
 };
 
+type OrderFormItem = OrderForm["items"][number];
+
+function getHistoricalImportLot(item: OrderFormItem): InventoryImportOption | null {
+  if (!item.importTransactionId) return null;
+
+  return {
+    id: item.importTransactionId,
+    productId: item.productId,
+    productName: item.productName ?? "",
+    variantName: item.variantName,
+    importPrice: item.importUnitPrice ?? 0,
+    quantity: item.quantity,
+    sellableQuantity: item.sellableQuantity ?? 0,
+    transactionDate: item.importTransactionDate ?? "",
+    batchCode: null,
+  };
+}
+
+function getSelectedImportLot(
+  item: OrderFormItem,
+  lots: InventoryImportOption[],
+): InventoryImportOption | null {
+  return lots.find((lot) => lot.id === item.importTransactionId) ?? getHistoricalImportLot(item);
+}
+
+function formatImportLotDetails(
+  lot: InventoryImportOption,
+  isHistorical = false,
+): string {
+  return [
+    lot.batchCode,
+    lot.transactionDate ? formatDate(lot.transactionDate) : null,
+    `giá nhập ${formatMoney(lot.importPrice)}`,
+    isHistorical ? "đã chọn trong đơn" : null,
+    `còn ${formatNumber(lot.sellableQuantity)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function formatImportLotOption(
+  lot: InventoryImportOption,
+  isHistorical = false,
+): SearchableSelectOption<number> {
+  return {
+    value: lot.id,
+    label: `#${lot.id}`,
+    description: formatImportLotDetails(lot, isHistorical),
+  };
+}
+
+function formatImportLotSelectedLabel(
+  lot: InventoryImportOption | null,
+  isHistorical = false,
+): string | undefined {
+  if (!lot) return undefined;
+  const details = formatImportLotDetails(lot, isHistorical);
+  return details ? `#${lot.id} · ${details}` : `#${lot.id}`;
+}
+
+function buildImportLotOptions(
+  lots: InventoryImportOption[],
+  item: OrderFormItem,
+): SearchableSelectOption<number>[] {
+  const options = lots.map((lot) => formatImportLotOption(lot));
+  const historicalLot = getHistoricalImportLot(item);
+  if (!historicalLot || lots.some((lot) => lot.id === historicalLot.id)) return options;
+
+  return [formatImportLotOption(historicalLot, true), ...options];
+}
+
 export function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -51,6 +122,8 @@ export function OrdersPage() {
   const [isReadOnly, setIsReadOnly] = useState(false);
   
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "">("");
   const [orderTypeFilter, setOrderTypeFilter] = useState<"" | "ONLINE" | "IN_STORE">("");
@@ -81,7 +154,7 @@ export function OrdersPage() {
       const [orderRes, productRes, providerRes] = await Promise.all([
         orderService.list({
           page,
-          size: 20,
+          size: pageSize,
           customerName: customerName || undefined,
           status: statusFilter || undefined,
           orderType: orderTypeFilter || undefined,
@@ -90,6 +163,7 @@ export function OrdersPage() {
         shippingService.list({ page: 0, size: 100 }),
       ]);
       setOrders(orderRes.items);
+      setTotalElements(orderRes.totalElements);
       setTotalPages(orderRes.totalPages);
       setProducts(productRes.items);
       setProviders(providerRes.items);
@@ -102,7 +176,12 @@ export function OrdersPage() {
 
   useEffect(() => {
     void load();
-  }, [page, statusFilter, orderTypeFilter]);
+  }, [page, pageSize, statusFilter, orderTypeFilter]);
+
+  function handlePageSizeChange(size: number) {
+    setPageSize(size);
+    setPage(0);
+  }
 
   useEffect(() => {
     if (error) {
@@ -202,10 +281,14 @@ export function OrdersPage() {
       discountAmount: order.discountAmount,
       note: order.note ?? "",
       items: order.items.map((item) => ({
+        productName: item.productName,
         productId: item.productId,
         variantName: item.variantName,
         importTransactionId: item.importTransactionId ?? 0,
+        importTransactionDate: item.importTransactionDate ?? null,
+        importUnitPrice: item.importUnitPrice ?? null,
         quantity: item.quantity,
+        sellableQuantity: item.sellableQuantity ?? 0,
         unitSalePrice: item.unitSalePrice,
         discountAmount: item.discountAmount,
         warrantyMonths: item.warrantyMonths ?? null,
@@ -279,7 +362,7 @@ export function OrdersPage() {
   const subTotal = form.items.reduce((sum, item) => sum + Math.max(0, item.quantity * item.unitSalePrice - item.discountAmount), 0);
   const extraTotal = form.extraCosts.reduce((sum, item) => sum + (Number.isFinite(item.amount) ? item.amount : 0), 0);
   const initialCost = form.items.reduce((sum, item, index) => {
-    const lot = (lotOptions[index] ?? []).find(o => o.id === item.importTransactionId);
+    const lot = getSelectedImportLot(item, lotOptions[index] ?? []);
     return sum + (lot ? lot.importPrice * item.quantity : 0);
   }, 0);
   const customerPays = subTotal + extraTotal + form.shippingFee - form.discountAmount;
@@ -360,7 +443,7 @@ export function OrdersPage() {
             <>
             <div className="md:hidden divide-y divide-divider">
               {orders.map((order) => (
-                <div key={order.id} className="p-4 space-y-3">
+                <div key={order.id} data-testid="mobile-order-card" className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <button onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none break-words">
@@ -368,7 +451,9 @@ export function OrdersPage() {
                       </button>
                       <div className="text-xs text-muted">{formatDate(order.saleDate)}</div>
                     </div>
-                    <StatusBadge status={order.status} />
+                    <div data-testid="mobile-order-card-header-actions" className="flex shrink-0 flex-col items-end gap-2">
+                      <StatusBadge status={order.status} />
+                    </div>
                   </div>
                   <div>
                     <div className="font-medium text-ink break-words">{order.customerName}</div>
@@ -376,9 +461,13 @@ export function OrdersPage() {
                   </div>
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="px-2 py-0.5 bg-brand-100/40 text-ink/80 rounded text-xs font-medium">{ORDER_TYPE_LABELS[order.orderType]}</span>
-                    <span className="font-bold text-ink">{formatMoney(order.totalAmount)}</span>
+                    <div data-testid="mobile-order-card-total-actions" className="flex shrink-0 items-center justify-end gap-2">
+                      <span className="font-bold text-ink">{formatMoney(order.totalAmount)}</span>
+                      <button aria-label="Xóa đơn hàng" onClick={() => void remove(order)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600 transition-colors hover:bg-red-100"><Trash2 size={16} /></button>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap justify-end gap-1 pt-2 border-t border-divider">
+                  {(order.status === "CREATED" || availableTransitions(order.orderType, order.status).length > 0) && (
+                  <div data-testid="mobile-order-card-footer-actions" className="flex flex-wrap justify-end gap-1 pt-2 border-t border-divider">
                     {order.status === "CREATED" && (
                       <button aria-label="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors text-xs"><Pencil size={16} /></button>
                     )}
@@ -395,8 +484,8 @@ export function OrdersPage() {
                         {ORDER_STATUS_LABELS[status]}
                       </button>
                     ))}
-                    <button aria-label="Xóa đơn hàng" onClick={() => void remove(order)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors text-xs"><Trash2 size={16} /></button>
                   </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -458,7 +547,14 @@ export function OrdersPage() {
             </div>
             </>
           )}
-          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            onChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
         </div>
       </DataState>
 
@@ -554,7 +650,12 @@ export function OrdersPage() {
                       {form.items.map((item, index) => {
                         const product = productById.get(item.productId);
                         const lots = lotOptions[index] ?? [];
-                        const selectedLot = lots.find(l => l.id === item.importTransactionId);
+                        const selectedLot = getSelectedImportLot(item, lots);
+                        const importLotOptions = buildImportLotOptions(lots, item);
+                        const selectedLotLabel = formatImportLotSelectedLabel(
+                          selectedLot,
+                          Boolean(selectedLot && !lots.some((lot) => lot.id === selectedLot.id)),
+                        );
                         const stock = selectedLot ? selectedLot.sellableQuantity : 0;
                         const lineTotal = Math.max(0, item.quantity * item.unitSalePrice - item.discountAmount);
                         return (
@@ -591,8 +692,9 @@ export function OrdersPage() {
                                   label="Lô tham chiếu"
                                   onChange={(value) => updateItem(index, { importTransactionId: value ?? 0 })}
                                   onOpen={() => void refreshLots(index, item.productId, item.variantName)}
-                                  options={lots.map((o) => ({ value: o.id, label: `#${o.id}`, description: o.batchCode ? `${o.batchCode} · còn ${formatNumber(o.sellableQuantity)}` : `còn ${formatNumber(o.sellableQuantity)}` }))}
+                                  options={importLotOptions}
                                   placeholder="Chọn lô (Bắt buộc)"
+                                  selectedLabel={selectedLotLabel}
                                   value={item.importTransactionId || null}
                                 />
                                 {fieldErrors[`item_${index}_importTransactionId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_importTransactionId`]}</div>}
@@ -601,7 +703,7 @@ export function OrdersPage() {
                             <div className="grid grid-cols-2 gap-3">
                               <div>
                                 <label className="text-xs font-semibold text-ink/80 mb-1 block required-label">Số lượng</label>
-                                <NumberInput min={0.000001} allowDecimals value={item.quantity} onChange={(val) => updateItem(index, { quantity: val })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-center ${fieldErrors[`item_${index}_quantity`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`} />
+                                <NumberInput min={0.000001} allowDecimals value={item.quantity} onChange={(val) => updateItem(index, { quantity: val })} className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-right ${fieldErrors[`item_${index}_quantity`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`} />
                                 {fieldErrors[`item_${index}_quantity`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_quantity`]}</div>}
                               </div>
                               <div>
@@ -616,7 +718,7 @@ export function OrdersPage() {
                               </div>
                               <div>
                                 <label className="text-xs font-semibold text-ink/80 mb-1 block">Bảo hành</label>
-                                <NumberInput min={0} value={item.warrantyMonths ?? ""} onChange={(val) => updateItem(index, { warrantyMonths: val || null })} placeholder="Tháng" className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-center" />
+                                <NumberInput min={0} value={item.warrantyMonths ?? ""} onChange={(val) => updateItem(index, { warrantyMonths: val || null })} placeholder="Tháng" className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-brand-400 text-right" />
                               </div>
                             </div>
                             <div className="flex items-center justify-between gap-3 pt-2 border-t border-divider text-sm">
@@ -652,7 +754,12 @@ export function OrdersPage() {
                         {form.items.map((item, index) => {
                           const product = productById.get(item.productId);
                           const lots = lotOptions[index] ?? [];
-                          const selectedLot = lots.find(l => l.id === item.importTransactionId);
+                          const selectedLot = getSelectedImportLot(item, lots);
+                          const importLotOptions = buildImportLotOptions(lots, item);
+                          const selectedLotLabel = formatImportLotSelectedLabel(
+                            selectedLot,
+                            Boolean(selectedLot && !lots.some((lot) => lot.id === selectedLot.id)),
+                          );
                           const stock = selectedLot ? selectedLot.sellableQuantity : 0;
                           const lineTotal = Math.max(0, item.quantity * item.unitSalePrice - item.discountAmount);
                           return (
@@ -685,8 +792,9 @@ export function OrdersPage() {
                                   label="Lô tham chiếu"
                                   onChange={(value) => updateItem(index, { importTransactionId: value ?? 0 })}
                                   onOpen={() => void refreshLots(index, item.productId, item.variantName)}
-                                  options={lots.map((o) => ({ value: o.id, label: `#${o.id}`, description: o.batchCode ? `${o.batchCode} · còn ${formatNumber(o.sellableQuantity)}` : `còn ${formatNumber(o.sellableQuantity)}` }))}
+                                  options={importLotOptions}
                                   placeholder="Chọn lô (Bắt buộc)"
+                                  selectedLabel={selectedLotLabel}
                                   value={item.importTransactionId || null}
                                 />
                                 {fieldErrors[`item_${index}_importTransactionId`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_importTransactionId`]}</div>}

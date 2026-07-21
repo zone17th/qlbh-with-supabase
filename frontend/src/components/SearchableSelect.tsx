@@ -22,6 +22,7 @@ type Props<T extends SearchableSelectValue = number | string> = {
   options: SearchableSelectOption<Exclude<T, null>>[];
   placeholder: string;
   searchPlaceholder?: string;
+  selectedLabel?: string;
   value: T | null | undefined;
 };
 
@@ -48,6 +49,7 @@ export function SearchableSelect<T extends SearchableSelectValue = number | stri
   onOpen,
   placeholder,
   searchPlaceholder = "Tìm kiếm...",
+  selectedLabel,
   value,
 }: Props<T>) {
   const [isOpen, setIsOpen] = useState(false);
@@ -58,6 +60,7 @@ export function SearchableSelect<T extends SearchableSelectValue = number | stri
   const rootRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
   const selected = options.find((option) => option.value === value);
+  const selectedText = selectedLabel ?? selected?.label;
 
   const filteredOptions = useMemo(() => {
     const normalizedKeyword = normalizeSearchText(keyword);
@@ -137,8 +140,8 @@ export function SearchableSelect<T extends SearchableSelectValue = number | stri
         ref={buttonRef}
         type="button"
       >
-        <span className={selected ? "truncate text-ink" : "truncate text-muted"}>
-          {selected?.label ?? placeholder}
+        <span className={selectedText ? "truncate text-ink" : "truncate text-muted"}>
+          {selectedText ?? placeholder}
         </span>
         <ChevronDown className={`shrink-0 text-muted transition ${isOpen ? "rotate-180" : ""}`} size={16} />
       </button>

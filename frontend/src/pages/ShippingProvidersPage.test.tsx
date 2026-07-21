@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -83,5 +83,23 @@ describe("ShippingProvidersPage", () => {
     const formReset = screen.getByRole("button", { name: "Làm mới biểu mẫu đơn vị giao hàng" });
     expect(formReset).toHaveClass("w-12");
     expect(within(formReset).getByText("Làm mới")).toHaveClass("hidden", "sm:inline");
+  });
+
+  it("uses the shared page navigation and reloads when page size changes", async () => {
+    const user = userEvent.setup();
+    serviceMocks.list.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 42, totalPages: 3 });
+
+    render(<ShippingProvidersPage />);
+
+    expect(await screen.findByText("Hiển thị 1-20 / 42")).toBeInTheDocument();
+    expect(screen.getByRole("spinbutton", { name: "Số trang" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trang đầu" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trang cuối" })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Số dòng mỗi trang" }), "50");
+
+    await waitFor(() => {
+      expect(serviceMocks.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, size: 50 }));
+    });
   });
 });
