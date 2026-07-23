@@ -117,6 +117,7 @@ export function AppLayout({ activePath, children }: Props) {
                   isActive ? "bg-brand-50 text-brand-700" : "text-muted hover:bg-canvas hover:text-ink"
                 }`}
                 key={route.path}
+                title={route.label}
                 to={route.path}
               >
                 <Icon size={19} className={isActive ? "text-brand-600" : "text-disabled"} />

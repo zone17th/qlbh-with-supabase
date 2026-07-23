@@ -35,6 +35,7 @@ import {
   Line,
   ComposedChart,
 } from "recharts";
+import { TruncatedText } from "../components/TruncatedText";
 import { daysAgoIsoDate, todayIsoDate } from "../utils/date";
 import { formatMoney, formatNumber } from "../utils/format";
 import { useDashboardSummary } from "../hooks/useDashboardSummary";
@@ -418,9 +419,9 @@ export function DashboardPage() {
                           >
                             {i + 1}
                           </span>
-                          <p className="flex-1 text-sm font-medium text-ink truncate group-hover:text-brand-600 transition-colors">
+                          <TruncatedText as="p" className="flex-1 text-sm font-medium text-ink group-hover:text-brand-600 transition-colors" tooltip={product.name}>
                             {product.name}
-                          </p>
+                          </TruncatedText>
                           <span className="text-xs font-bold text-ink whitespace-nowrap">
                             {formatMoney(product.revenue)}
                           </span>

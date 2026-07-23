@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { DatePicker } from "../components/DatePicker";
 import { PasswordInput } from "../components/PasswordInput";
+import { TruncatedText } from "../components/TruncatedText";
 import { userService } from "../services/userService";
 import { useAuth } from "../shared/auth/useAuth";
 
@@ -242,7 +243,7 @@ function ReadonlyField({
       <p className="mb-1 font-medium text-ink/80">{label}</p>
       <div className="flex h-10 items-center gap-2 rounded-lg border border-divider bg-canvas px-3 text-muted">
         <span className="text-disabled">{icon}</span>
-        <span className="truncate">{value || "Chưa có"}</span>
+        <TruncatedText tooltip={value || undefined}>{value || "Chưa có"}</TruncatedText>
       </div>
     </div>
   );

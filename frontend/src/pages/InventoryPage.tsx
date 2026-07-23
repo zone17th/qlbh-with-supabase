@@ -7,6 +7,7 @@ import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
 import { SearchableSelect } from "../components/SearchableSelect";
+import { TruncatedText } from "../components/TruncatedText";
 import { catalogService } from "../services/catalogService";
 import { inventoryService } from "../services/inventoryService";
 import type { InventoryImportOption, InventorySummary, InventoryTransaction, Product } from "../types/models";
@@ -814,8 +815,8 @@ export function InventoryPage() {
                       </td>
                       <td className="px-6 py-4 text-muted">{tx.source === "ORDER" ? "Đơn hàng" : tx.source === "ORDER_CANCEL" ? "Hoàn kho" : tx.source === "MANUAL" ? "Thủ công" : "Khác"}</td>
                       <td className="px-6 py-4 text-muted whitespace-nowrap">{formatDate(tx.transactionDate)}</td>
-                      <td className="px-6 py-4 text-brand-600 truncate max-w-[150px]">{tx.invoiceFile || "-"}</td>
-                      <td className="px-6 py-4 text-muted truncate max-w-[200px]" title={tx.note || ""}>{tx.note || "-"}</td>
+                      <TruncatedText as="td" className="px-6 py-4 text-brand-600 max-w-[150px]" tooltip={tx.invoiceFile || undefined}>{tx.invoiceFile || "-"}</TruncatedText>
+                      <TruncatedText as="td" className="px-6 py-4 text-muted max-w-[200px]" tooltip={tx.note || undefined}>{tx.note || "-"}</TruncatedText>
                       <td className="px-6 py-4 text-center">
                         <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                       </td>

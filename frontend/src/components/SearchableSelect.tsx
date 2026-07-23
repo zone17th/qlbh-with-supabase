@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TruncatedText } from "./TruncatedText";
 
 export type SearchableSelectValue = number | string | null;
 
@@ -140,9 +141,9 @@ export function SearchableSelect<T extends SearchableSelectValue = number | stri
         ref={buttonRef}
         type="button"
       >
-        <span className={selectedText ? "truncate text-ink" : "truncate text-muted"}>
+        <TruncatedText className={selectedText ? "text-ink" : "text-muted"} tooltip={selectedText ?? placeholder}>
           {selectedText ?? placeholder}
-        </span>
+        </TruncatedText>
         <ChevronDown className={`shrink-0 text-muted transition ${isOpen ? "rotate-180" : ""}`} size={16} />
       </button>
 
@@ -182,7 +183,7 @@ export function SearchableSelect<T extends SearchableSelectValue = number | stri
                 role="option"
                 type="button"
               >
-                <span className="truncate">{clearLabel}</span>
+                <TruncatedText tooltip={clearLabel}>{clearLabel}</TruncatedText>
                 {(value == null || value === "") && <Check size={15} className="shrink-0 text-brand-600" />}
               </button>
             )}
@@ -201,7 +202,7 @@ export function SearchableSelect<T extends SearchableSelectValue = number | stri
                   type="button"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{option.label}</span>
+                    <TruncatedText className="block font-medium" tooltip={option.label}>{option.label}</TruncatedText>
                     {option.description && (
                       <span className="block whitespace-pre-line break-words text-xs leading-5 text-muted">
                         {option.description}

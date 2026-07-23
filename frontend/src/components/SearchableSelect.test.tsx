@@ -95,6 +95,10 @@ describe("SearchableSelect", () => {
     expect(screen.getByRole("combobox", { name: "Lo tham chieu" })).toHaveTextContent(
       "#38 - 13-03-2026 - gia nhap 163.630 VND - con 2",
     );
+    expect(screen.getByText("#38 - 13-03-2026 - gia nhap 163.630 VND - con 2")).toHaveAttribute(
+      "title",
+      "#38 - 13-03-2026 - gia nhap 163.630 VND - con 2",
+    );
   });
 
   it("keeps intentional line breaks in option descriptions so details remain visible", async () => {
