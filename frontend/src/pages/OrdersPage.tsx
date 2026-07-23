@@ -139,6 +139,7 @@ export function OrdersPage() {
   const [providers, setProviders] = useState<ShippingProvider[]>([]);
   
   const [form, setForm] = useState<OrderForm>(emptyOrder);
+  const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
   
@@ -276,6 +277,7 @@ export function OrdersPage() {
       if (form.id) await orderService.update(payload);
       else await orderService.create(payload);
       setForm(emptyOrder);
+      setDetailOrder(null);
       setHasSubmitted(false);
       setIsModalOpen(false);
       await load();
@@ -288,6 +290,7 @@ export function OrdersPage() {
 
   function edit(order: Order, readOnly = false) {
     setIsReadOnly(readOnly);
+    setDetailOrder(readOnly ? order : null);
     setFormError(null);
     setHasSubmitted(false);
     setForm({
@@ -324,6 +327,7 @@ export function OrdersPage() {
 
   function openCreateOrderModal() {
     setForm(emptyOrder);
+    setDetailOrder(null);
     setIsReadOnly(false);
     setFormError(null);
     setHasSubmitted(false);
@@ -388,6 +392,38 @@ export function OrdersPage() {
   }, 0);
   const customerPays = subTotal + extraTotal + form.shippingFee - form.discountAmount;
   const projectedProfit = customerPays - initialCost - form.shippingFee - extraTotal;
+  const shouldShowActualCostComparison = Boolean(
+    isReadOnly &&
+      detailOrder &&
+      (detailOrder.actualShippingFee != null ||
+        detailOrder.additionalCost != null ||
+        detailOrder.actualProfit != null),
+  );
+  const actualCostRows = detailOrder
+    ? [
+        {
+          label: "Phí ship",
+          oldLabel: "Dự kiến",
+          oldValue: formatMoney(detailOrder.shippingFee),
+          newLabel: "Thực tế",
+          newValue: detailOrder.actualShippingFee == null ? "-" : formatMoney(detailOrder.actualShippingFee),
+        },
+        {
+          label: "Chi phí phát sinh",
+          oldLabel: "Ban đầu",
+          oldValue: formatMoney(0),
+          newLabel: "Thực tế",
+          newValue: detailOrder.additionalCost == null ? "-" : formatMoney(detailOrder.additionalCost),
+        },
+        {
+          label: "Lợi nhuận",
+          oldLabel: "Dự kiến",
+          oldValue: formatMoney(detailOrder.projectedProfit),
+          newLabel: "Thực tế",
+          newValue: detailOrder.actualProfit == null ? "-" : formatMoney(detailOrder.actualProfit),
+        },
+      ]
+    : [];
 
   return (
     <div className="space-y-6">
@@ -961,6 +997,43 @@ export function OrdersPage() {
                     </div>
                   </div>
                 </section>
+
+                {shouldShowActualCostComparison && detailOrder && (
+                  <section className="bg-white rounded-xl border border-divider p-6 shadow-soft-sm">
+                    <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                      <div>
+                        <h3 className="text-sm font-bold text-muted uppercase tracking-wider">Chi phí giao hàng thực tế</h3>
+                        <p className="mt-1 text-sm text-muted">
+                          So sánh dữ liệu ban đầu và dữ liệu thực tế sau khi bắt đầu giao hàng.
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">
+                        Khách hàng cần thanh toán không đổi
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                      {actualCostRows.map((row) => (
+                        <div key={row.label} className="rounded-lg border border-divider bg-canvas/30 p-4">
+                          <div className="mb-3 text-sm font-bold text-ink">{row.label}</div>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex items-center justify-between gap-3 text-muted">
+                              <span>{row.oldLabel}</span>
+                              <span className="font-semibold text-ink">{row.oldValue}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 border-t border-divider pt-2">
+                              <span className="text-muted">{row.newLabel}</span>
+                              <span className="font-bold text-brand-600">{row.newValue}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex flex-col gap-1 border-t border-divider pt-4 text-sm md:flex-row md:items-center md:justify-between">
+                      <span className="font-semibold text-ink">Số tiền khách cần thanh toán</span>
+                      <span className="font-bold text-brand-600">{formatMoney(detailOrder.totalAmount)}</span>
+                    </div>
+                  </section>
+                )}
               </fieldset>
             </div>
         </AppModal>

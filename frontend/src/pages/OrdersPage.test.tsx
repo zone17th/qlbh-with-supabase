@@ -309,4 +309,94 @@ describe("OrdersPage", () => {
       combobox.textContent.includes("163.630"),
     )).toBe(true);
   });
+
+  it("shows actual shipping costs as an old and new comparison in order detail", async () => {
+    const user = userEvent.setup();
+    orderMocks.list.mockResolvedValue({
+      items: [
+        {
+          id: 31,
+          orderCode: "ORD-SHIP-COST",
+          customerName: "Minh Truong",
+          customerAddress: "Ha Noi",
+          customerPhone: "0900000000",
+          orderDate: "2026-07-23",
+          saleDate: "2026-07-23",
+          status: "SHIPPING",
+          orderType: "ONLINE",
+          note: null,
+          subTotal: 900000,
+          discountAmount: 0,
+          extraCostTotal: 0,
+          shippingFee: 50000,
+          totalAmount: 950000,
+          estimatedCostTotal: 600000,
+          projectedProfit: 300000,
+          actualShippingFee: 90000,
+          additionalCost: 12000,
+          actualProfit: 248000,
+          items: [
+            {
+              id: 71,
+              productId: 56,
+              productName: "Aula Win60 HE",
+              variantName: "Den",
+              importTransactionId: 38,
+              importTransactionDate: "2026-03-13",
+              importUnitPrice: 600000,
+              quantity: 1,
+              sellableQuantity: 2,
+              unitSalePrice: 900000,
+              discountAmount: 0,
+              warrantyMonths: 1,
+              lineTotal: 900000,
+            },
+          ],
+          extraCosts: [],
+          shippingHistory: [],
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    catalogMocks.products.mockResolvedValue({
+      items: [
+        {
+          id: 56,
+          name: "Aula Win60 HE",
+          categoryId: 1,
+          categoryName: "Keyboard",
+          warrantyMonths: 1,
+          note: null,
+          variants: [{ id: 7, variantName: "Den" }],
+        },
+      ],
+      page: 0,
+      size: 5000,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    shippingMocks.list.mockResolvedValue({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
+    inventoryMocks.importOptions.mockResolvedValue([]);
+
+    render(<OrdersPage />);
+
+    const orderButtons = await screen.findAllByRole("button", { name: "ORD-SHIP-COST" });
+    await user.click(orderButtons[0]);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Chi phí giao hàng thực tế")).toBeInTheDocument();
+    expect(within(dialog).getByText("Khách hàng cần thanh toán không đổi")).toBeInTheDocument();
+    expect(within(dialog).getByText("Phí ship")).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/50\.000/).length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getByText(/90\.000/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Chi phí phát sinh")).toBeInTheDocument();
+    expect(within(dialog).getByText(/12\.000/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Lợi nhuận")).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/300\.000/).length).toBeGreaterThanOrEqual(1);
+    expect(within(dialog).getByText(/248\.000/)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/950\.000/).length).toBeGreaterThanOrEqual(1);
+  });
 });
