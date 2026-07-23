@@ -200,10 +200,12 @@ export function SearchableSelect<T extends SearchableSelectValue = number | stri
                   role="option"
                   type="button"
                 >
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{option.label}</span>
                     {option.description && (
-                      <span className="block truncate text-xs text-muted">{option.description}</span>
+                      <span className="block whitespace-pre-line break-words text-xs leading-5 text-muted">
+                        {option.description}
+                      </span>
                     )}
                   </span>
                   {isSelected && <Check size={15} className="shrink-0 text-brand-600" />}

@@ -81,6 +81,27 @@ function formatImportLotDetails(
     .join(" · ");
 }
 
+function formatImportLotOptionDescription(
+  lot: InventoryImportOption,
+  isHistorical = false,
+): string {
+  const lotLine = [
+    lot.batchCode,
+    lot.transactionDate ? formatDate(lot.transactionDate) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const priceLine = [
+    `đơn giá nhập ${formatMoney(lot.importPrice)}`,
+    isHistorical ? "đã chọn trong đơn" : null,
+    `còn ${formatNumber(lot.sellableQuantity)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return [lotLine, priceLine].filter(Boolean).join("\n");
+}
+
 function formatImportLotOption(
   lot: InventoryImportOption,
   isHistorical = false,
@@ -88,7 +109,7 @@ function formatImportLotOption(
   return {
     value: lot.id,
     label: `#${lot.id}`,
-    description: formatImportLotDetails(lot, isHistorical),
+    description: formatImportLotOptionDescription(lot, isHistorical),
   };
 }
 

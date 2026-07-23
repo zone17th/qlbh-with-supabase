@@ -96,4 +96,25 @@ describe("SearchableSelect", () => {
       "#38 - 13-03-2026 - gia nhap 163.630 VND - con 2",
     );
   });
+
+  it("keeps intentional line breaks in option descriptions so details remain visible", async () => {
+    const user = userEvent.setup();
+    const description = "IMP-3B07EBAF - 06-06-2026\ndon gia nhap 163.630 VND - con 2";
+
+    render(
+      <SearchableSelect<number>
+        label="Lo tham chieu"
+        onChange={vi.fn()}
+        options={[{ value: 183, label: "#183", description }]}
+        placeholder="Chon lo"
+        value={null}
+      />,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Lo tham chieu" }));
+
+    const descriptionNode = screen.getByText((_, element) => element?.textContent === description);
+    expect(descriptionNode).toHaveClass("whitespace-pre-line");
+    expect(descriptionNode).not.toHaveClass("truncate");
+  });
 });
