@@ -81,7 +81,7 @@ export function InventoryPage() {
       for (let i = 0; i < importForm.items.length; i++) {
         const item = importForm.items[i];
         schema[`item_${i}_variantName`] = [required(item.variantName, "Phân loại là bắt buộc")];
-        schema[`item_${i}_importPrice`] = [minNumber(item.importPrice, 0, "Giá nhập >= 0")];
+      schema[`item_${i}_importPrice`] = [minNumber(item.importPrice, 0, "Đơn giá nhập >= 0")];
         schema[`item_${i}_quantity`] = [positiveNumber(item.quantity, "Số lượng > 0")];
       }
     }
@@ -399,7 +399,7 @@ export function InventoryPage() {
                     {importForm.items.length > 0 && (
                       <div className="flex gap-2 items-center px-1 mb-1">
                         <div className="flex-1 min-w-[200px] text-xs font-semibold text-muted uppercase tracking-wider required-label">Phân loại</div>
-                        <div className="w-32 text-xs font-semibold text-muted uppercase tracking-wider required-label">Giá nhập</div>
+                        <div className="w-32 text-xs font-semibold text-muted uppercase tracking-wider required-label">Đơn giá nhập</div>
                         <div className="w-32 text-xs font-semibold text-muted uppercase tracking-wider required-label">Số lượng</div>
                         <div className="w-[34px]"></div>
                       </div>
@@ -424,7 +424,7 @@ export function InventoryPage() {
                             {fieldErrors[`item_${index}_variantName`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_variantName`]}</div>}
                           </div>
                           <div className="w-32 shrink-0">
-                            <NumberInput min={0} placeholder="Giá nhập" value={item.importPrice} onChange={(val) => { const next = [...importForm.items]; next[index] = { ...item, importPrice: val }; setImportForm({ ...importForm, items: next }); }} className={`w-full px-3 py-2 border rounded-lg text-sm h-[38px] ${fieldErrors[`item_${index}_importPrice`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`} />
+                            <NumberInput min={0} placeholder="Đơn giá nhập" value={item.importPrice} onChange={(val) => { const next = [...importForm.items]; next[index] = { ...item, importPrice: val }; setImportForm({ ...importForm, items: next }); }} className={`w-full px-3 py-2 border rounded-lg text-sm h-[38px] ${fieldErrors[`item_${index}_importPrice`] ? "border-red-400 focus:ring-red-500" : "border-divider"}`} />
                             {fieldErrors[`item_${index}_importPrice`] && <div className="text-red-500 text-[10px] mt-1">{fieldErrors[`item_${index}_importPrice`]}</div>}
                           </div>
                           <div className="w-32 shrink-0">
@@ -640,7 +640,7 @@ export function InventoryPage() {
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div><div className="text-xs text-muted">Giá nhập TB</div><div className="font-medium text-ink">{formatMoney(item.averageImportPrice)}</div></div>
+                    <div><div className="text-xs text-muted">Đơn giá nhập TB</div><div className="font-medium text-ink">{formatMoney(item.averageImportPrice)}</div></div>
                         <div><div className="text-xs text-muted">Tồn hiện tại</div><div className="font-medium text-ink">{formatNumber(item.currentStock)}</div></div>
                         <div><div className="text-xs text-muted">Tổng nhập</div><div className="font-semibold text-brand-600">{formatNumber(item.totalImported)}</div></div>
                         <div><div className="text-xs text-muted">Tổng xuất</div><div className="font-semibold text-orange-600">{formatNumber(item.totalExported)}</div></div>
@@ -656,7 +656,7 @@ export function InventoryPage() {
                   <tr>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Sản phẩm</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Phân loại</th>
-                    <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Giá nhập TB</th>
+                    <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Đơn giá nhập TB</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Tổng nhập</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Tổng xuất</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Tồn hiện tại</th>
@@ -768,7 +768,7 @@ export function InventoryPage() {
                       </div>
                       <div className="grid grid-cols-2 gap-3 text-sm">
                         <div><div className="text-xs text-muted">Số lượng</div><div className="font-semibold text-ink">{formatNumber(tx.quantity)}</div></div>
-                        <div><div className="text-xs text-muted">Giá nhập</div><div className="font-medium text-ink">{tx.importPrice != null ? formatMoney(tx.importPrice) : "-"}</div></div>
+                  <div><div className="text-xs text-muted">Đơn giá nhập</div><div className="font-medium text-ink">{tx.importPrice != null ? formatMoney(tx.importPrice) : "-"}</div></div>
                         <div><div className="text-xs text-muted">Nguồn</div><div className="text-ink">{tx.source === "ORDER" ? "Đơn hàng" : tx.source === "ORDER_CANCEL" ? "Hoàn kho" : tx.source === "MANUAL" ? "Thủ công" : "Khác"}</div></div>
                         <div><div className="text-xs text-muted">File hóa đơn</div><div className="text-brand-600 break-words">{tx.invoiceFile || "-"}</div></div>
                       </div>
@@ -789,7 +789,7 @@ export function InventoryPage() {
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">ID</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Sản phẩm</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Phân loại</th>
-                    <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Giá nhập</th>
+                    <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Đơn giá nhập</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Số lượng</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Loại</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Nguồn</th>

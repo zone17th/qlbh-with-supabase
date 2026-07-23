@@ -142,6 +142,7 @@ describe("InventoryPage", () => {
 
     let dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Nhập kho" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Đơn giá nhập")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Làm mới biểu mẫu nhập kho" })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("tab", { name: "Xuất kho" }));

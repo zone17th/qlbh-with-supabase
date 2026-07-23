@@ -73,7 +73,7 @@ function formatImportLotDetails(
   return [
     lot.batchCode,
     lot.transactionDate ? formatDate(lot.transactionDate) : null,
-    `giá nhập ${formatMoney(lot.importPrice)}`,
+    `đơn giá nhập ${formatMoney(lot.importPrice)}`,
     isHistorical ? "đã chọn trong đơn" : null,
     `còn ${formatNumber(lot.sellableQuantity)}`,
   ]
