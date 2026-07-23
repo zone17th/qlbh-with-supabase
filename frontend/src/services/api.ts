@@ -4,6 +4,24 @@ import { supabase } from "../shared/auth/supabase";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
+export class ApiError extends Error {
+  readonly code?: string;
+  readonly orders?: string[];
+  readonly status: number;
+
+  constructor(
+    message: string,
+    status: number,
+    payload: (ApiResponse<unknown> & { code?: string; orders?: string[] }) | null,
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = payload?.code;
+    this.orders = payload?.orders;
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const headers: Record<string, string> = {};
@@ -21,12 +39,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       ...(options.headers ?? {}),
     },
   });
-  const payload = await response.json().catch(() => null) as ApiResponse<T> | null;
+  const payload = await response.json().catch(() => null) as
+    | (ApiResponse<T> & { code?: string; orders?: string[] })
+    | null;
   if (!response.ok || !payload?.success) {
     if (response.status === 401) {
       await supabase.auth.signOut();
     }
-    throw new Error(payload?.message ?? `HTTP ${response.status}`);
+    throw new ApiError(payload?.message ?? `HTTP ${response.status}`, response.status, payload);
   }
   return payload.data;
 }

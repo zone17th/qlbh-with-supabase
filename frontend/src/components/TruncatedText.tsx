@@ -6,6 +6,7 @@ type Props = {
   as?: TruncatedTextElement;
   children: ReactNode;
   className?: string;
+  clampLines?: 1 | 2;
   tooltip?: string | number | null;
 };
 
@@ -13,6 +14,7 @@ export function TruncatedText({
   as: Component = "span",
   children,
   className = "",
+  clampLines = 1,
   tooltip,
 }: Props) {
   const inferredTooltip =
@@ -22,8 +24,10 @@ export function TruncatedText({
         ? undefined
         : String(tooltip);
 
+  const clampClass = clampLines === 2 ? "line-clamp-2" : "truncate";
+
   return (
-    <Component className={`truncate ${className}`.trim()} title={inferredTooltip}>
+    <Component className={`${clampClass} ${className}`.trim()} title={inferredTooltip}>
       {children}
     </Component>
   );

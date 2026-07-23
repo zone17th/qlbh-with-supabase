@@ -13,6 +13,16 @@ const inventoryMocks = vi.hoisted(() => ({
   importStock: vi.fn(),
   summary: vi.fn(),
   transactions: vi.fn(),
+  updateTransaction: vi.fn(),
+}));
+
+const authState = vi.hoisted(() => ({
+  profile: {
+    id: "admin-1",
+    email: "admin@example.com",
+    role: "admin",
+    permissions: {},
+  },
 }));
 
 vi.mock("../services/catalogService", () => ({
@@ -23,6 +33,10 @@ vi.mock("../services/inventoryService", () => ({
   inventoryService: inventoryMocks,
 }));
 
+vi.mock("../shared/auth/useAuth", () => ({
+  useAuth: () => authState,
+}));
+
 import { InventoryPage } from "./InventoryPage";
 
 afterEach(() => {
@@ -31,7 +45,11 @@ afterEach(() => {
 });
 
 describe("InventoryPage", () => {
-  function mockInventoryPageData() {
+  function mockInventoryPageData({
+    transactions = [],
+  }: {
+    transactions?: unknown[];
+  } = {}) {
     catalogMocks.products.mockResolvedValue({
       items: [{ id: 1, name: "Áo thun", categoryId: 1, warrantyMonths: 1, variants: [{ variantName: "Đen" }] }],
       page: 0,
@@ -58,12 +76,32 @@ describe("InventoryPage", () => {
       totalPages: 2,
     });
     inventoryMocks.transactions.mockResolvedValue({
-      items: [],
+      items: transactions,
       page: 0,
       size: 20,
-      totalElements: 0,
-      totalPages: 0,
+      totalElements: transactions.length,
+      totalPages: transactions.length ? 1 : 0,
     });
+  }
+
+  function manualImportTransaction(overrides: Record<string, unknown> = {}) {
+    return {
+      id: 11,
+      productId: 1,
+      productName: "Áo thun",
+      variantName: "Đen",
+      importPrice: 100000,
+      quantity: 10,
+      type: "IMPORT",
+      source: "MANUAL",
+      sourceId: null,
+      batchCode: "IMP-TEST",
+      invoiceFile: "old.pdf",
+      importTransactionId: null,
+      transactionDate: "2026-07-01",
+      note: "old note",
+      ...overrides,
+    };
   }
 
   it("uses paginated inventory summary results", async () => {
@@ -178,5 +216,94 @@ describe("InventoryPage", () => {
     expect(within(addImportVariant).getByText("Thêm phân loại")).toHaveClass("hidden", "sm:inline");
     expect(summarySearch).toHaveClass("whitespace-nowrap");
     expect(summaryReset).toHaveClass("w-12");
+  });
+
+  it("edits manual import transactions with product and variant locked", async () => {
+    const user = userEvent.setup();
+    const tx = manualImportTransaction();
+    mockInventoryPageData({
+      transactions: [
+        tx,
+        manualImportTransaction({ id: 12, type: "EXPORT", source: "MANUAL" }),
+      ],
+    });
+    inventoryMocks.updateTransaction.mockResolvedValue({ ...tx, quantity: 12 });
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+
+    const editButtons = await screen.findAllByRole("button", { name: "Chỉnh sửa lô nhập kho" });
+    expect(editButtons).toHaveLength(2);
+
+    await user.click(editButtons[0]);
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "Chỉnh sửa lô nhập" })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Sản phẩm")).toBeDisabled();
+    expect(within(dialog).getByLabelText("Sản phẩm")).toHaveValue("Áo thun");
+    expect(within(dialog).getByLabelText("Phân loại")).toBeDisabled();
+    expect(within(dialog).getByLabelText("Phân loại")).toHaveValue("Đen");
+
+    const quantityInput = within(dialog).getByLabelText("Số lượng");
+    await user.clear(quantityInput);
+    await user.type(quantityInput, "12");
+    await user.click(within(dialog).getByRole("button", { name: "Lưu lô nhập" }));
+
+    await waitFor(() =>
+      expect(inventoryMocks.updateTransaction).toHaveBeenCalledWith(11, {
+        importPrice: 100000,
+        invoiceFile: "old.pdf",
+        note: "old note",
+        quantity: 12,
+        transactionDate: "2026-07-01",
+        updateLinkedOrdersCost: false,
+      })
+    );
+  });
+
+  it("asks for linked order cost confirmation before cascading an import price change", async () => {
+    const user = userEvent.setup();
+    const tx = manualImportTransaction();
+    mockInventoryPageData({ transactions: [tx] });
+    const linkedOrderError = Object.assign(new Error("Lô nhập này đã được dùng trong đơn hàng"), {
+      code: "IMPORT_PRICE_LINKED_ORDERS",
+      orders: ["ORD-001", "ORD-002"],
+      status: 409,
+    });
+    inventoryMocks.updateTransaction
+      .mockRejectedValueOnce(linkedOrderError)
+      .mockResolvedValueOnce({ ...tx, importPrice: 120000 });
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+    await user.click((await screen.findAllByRole("button", { name: "Chỉnh sửa lô nhập kho" }))[0]);
+
+    const dialog = screen.getByRole("dialog");
+    const priceInput = within(dialog).getByLabelText("Đơn giá nhập");
+    await user.clear(priceInput);
+    await user.type(priceInput, "120000");
+    await user.click(within(dialog).getByRole("button", { name: "Lưu lô nhập" }));
+
+    expect(await screen.findByText(/ORD-001, ORD-002/)).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Cập nhật cả giá vốn trên đơn hàng liên quan" }));
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+
+    expect(await screen.findByText(/Thao tác này sẽ cập nhật giá vốn/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Xác nhận cập nhật" }));
+
+    await waitFor(() =>
+      expect(inventoryMocks.updateTransaction).toHaveBeenLastCalledWith(11, {
+        importPrice: 120000,
+        invoiceFile: "old.pdf",
+        note: "old note",
+        quantity: 10,
+        transactionDate: "2026-07-01",
+        updateLinkedOrdersCost: true,
+      })
+    );
   });
 });

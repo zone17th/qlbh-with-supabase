@@ -1,5 +1,5 @@
-import { Search, RefreshCw, Plus, Save, Trash2, Box, Activity } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Activity, AlertTriangle, Box, Pencil, Plus, RefreshCw, Save, Search, Trash2 } from "lucide-react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
@@ -8,10 +8,13 @@ import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
 import { SearchableSelect } from "../components/SearchableSelect";
 import { TruncatedText } from "../components/TruncatedText";
+import { ApiError } from "../services/api";
 import { catalogService } from "../services/catalogService";
 import { inventoryService } from "../services/inventoryService";
+import { hasPermission } from "../shared/auth/permissions";
+import { useAuth } from "../shared/auth/useAuth";
 import type { InventoryImportOption, InventorySummary, InventoryTransaction, Product } from "../types/models";
-import type { InventoryExportForm, InventoryImportForm } from "../types/forms";
+import type { InventoryExportForm, InventoryImportForm, InventoryImportUpdateForm } from "../types/forms";
 import { formatDate, todayIsoDate } from "../utils/date";
 import { formatMoney, formatNumber } from "../utils/format";
 import { firstError, minNumber, positiveNumber, required, runValidation } from "../utils/validation";
@@ -31,9 +34,29 @@ const emptyExport: InventoryExportForm = {
   items: [{ variantName: "", importTransactionId: 0, quantity: 1 }],
 };
 
+const emptyImportUpdate: InventoryImportUpdateForm = {
+  importPrice: 0,
+  invoiceFile: "",
+  note: "",
+  quantity: 1,
+  transactionDate: todayIsoDate(),
+  updateLinkedOrdersCost: false,
+};
+
 type InventoryModal = "IMPORT" | "EXPORT" | null;
+type LinkedOrderPriceConflict = {
+  orders: string[];
+  payload: InventoryImportUpdateForm;
+};
+
+const IMPORT_PRICE_LINKED_ORDERS_CODE = "IMPORT_PRICE_LINKED_ORDERS";
+
+function isLinkedOrderPriceConflict(caught: unknown): caught is ApiError & { orders?: string[] } {
+  return (caught as { code?: string } | null)?.code === IMPORT_PRICE_LINKED_ORDERS_CODE;
+}
 
 export function InventoryPage() {
+  const { profile } = useAuth();
   const [tab, setTab] = useState<"IMPORT" | "EXPORT">("IMPORT");
   const [dataTab, setDataTab] = useState<"SUMMARY" | "TRANSACTIONS">("SUMMARY");
   const [products, setProducts] = useState<Product[]>([]);
@@ -71,6 +94,12 @@ export function InventoryPage() {
   const [hasSubmittedImport, setHasSubmittedImport] = useState(false);
   const [hasSubmittedExport, setHasSubmittedExport] = useState(false);
   const [inventoryModal, setInventoryModal] = useState<InventoryModal>(null);
+  const [editingTransaction, setEditingTransaction] = useState<InventoryTransaction | null>(null);
+  const [editForm, setEditForm] = useState<InventoryImportUpdateForm>(emptyImportUpdate);
+  const [priceConflict, setPriceConflict] = useState<LinkedOrderPriceConflict | null>(null);
+  const [cascadeConfirm, setCascadeConfirm] = useState<LinkedOrderPriceConflict | null>(null);
+  const [cascadeCostChecked, setCascadeCostChecked] = useState(false);
+  const canUpdateInventory = hasPermission(profile, "inventory", "update");
 
   function validateImport() {
     let schema: Record<string, any> = {
@@ -307,6 +336,80 @@ export function InventoryPage() {
     setInventoryModal(null);
     setHasSubmittedImport(false);
     setHasSubmittedExport(false);
+  }
+
+  function canEditImportTransaction(tx: InventoryTransaction) {
+    return canUpdateInventory && tx.type === "IMPORT" && tx.source === "MANUAL";
+  }
+
+  function openEditTransaction(tx: InventoryTransaction) {
+    setEditingTransaction(tx);
+    setEditForm({
+      importPrice: tx.importPrice ?? 0,
+      invoiceFile: tx.invoiceFile ?? "",
+      note: tx.note ?? "",
+      quantity: tx.quantity,
+      transactionDate: tx.transactionDate,
+      updateLinkedOrdersCost: false,
+    });
+    setPriceConflict(null);
+    setCascadeConfirm(null);
+    setCascadeCostChecked(false);
+    setError(null);
+  }
+
+  function closeEditTransaction() {
+    setEditingTransaction(null);
+    setEditForm(emptyImportUpdate);
+    setPriceConflict(null);
+    setCascadeConfirm(null);
+    setCascadeCostChecked(false);
+  }
+
+  async function saveImportUpdate(
+    updateLinkedOrdersCost = false,
+    payload: InventoryImportUpdateForm = editForm,
+  ) {
+    if (!editingTransaction) return;
+    setLoading(true);
+    setError(null);
+    try {
+      await inventoryService.updateTransaction(editingTransaction.id, {
+        ...payload,
+        updateLinkedOrdersCost,
+      });
+      closeEditTransaction();
+      if (summaryPage === 0) void loadSummary(); else setSummaryPage(0);
+      if (page === 0) void loadTransactions(); else setPage(0);
+    } catch (caught) {
+      if (!updateLinkedOrdersCost && isLinkedOrderPriceConflict(caught)) {
+        setPriceConflict({
+          orders: caught.orders?.length ? caught.orders : [],
+          payload,
+        });
+        setCascadeCostChecked(false);
+        return;
+      }
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function submitImportUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await saveImportUpdate(false, editForm);
+  }
+
+  function continuePriceConflict() {
+    if (!priceConflict || !cascadeCostChecked) return;
+    setCascadeConfirm(priceConflict);
+    setPriceConflict(null);
+  }
+
+  async function confirmCascadeCostUpdate() {
+    if (!cascadeConfirm) return;
+    await saveImportUpdate(true, cascadeConfirm.payload);
   }
 
   return (
@@ -551,6 +654,148 @@ export function InventoryPage() {
       </AppModal>
       )}
 
+      {editingTransaction && (
+        <AppModal
+          icon={<Pencil size={18} />}
+          onClose={closeEditTransaction}
+          size="lg"
+          title="Chỉnh sửa lô nhập"
+          subtitle={`Lô #${editingTransaction.id} - chỉ chỉnh sửa giao dịch nhập kho thủ công`}
+        >
+          <form className="space-y-5" onSubmit={submitImportUpdate}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="block text-sm font-medium text-ink/80">
+                Sản phẩm
+                <input
+                  className="mt-1 h-10 w-full rounded-lg border border-divider bg-canvas px-3 text-sm text-muted outline-none"
+                  disabled
+                  value={editingTransaction.productName}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink/80">
+                Phân loại
+                <input
+                  className="mt-1 h-10 w-full rounded-lg border border-divider bg-canvas px-3 text-sm text-muted outline-none"
+                  disabled
+                  value={editingTransaction.variantName ?? "-"}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink/80">
+                Ngày nhập
+                <DatePicker
+                  className="mt-1"
+                  onChange={(transactionDate) => setEditForm({ ...editForm, transactionDate })}
+                  value={editForm.transactionDate}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink/80">
+                File hóa đơn
+                <input
+                  className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
+                  onChange={(event) => setEditForm({ ...editForm, invoiceFile: event.target.value })}
+                  value={editForm.invoiceFile}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink/80">
+                Đơn giá nhập
+                <NumberInput
+                  className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
+                  min={0}
+                  onChange={(importPrice) => setEditForm({ ...editForm, importPrice })}
+                  value={editForm.importPrice}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink/80">
+                Số lượng
+                <NumberInput
+                  allowDecimals
+                  className="mt-1 h-10 w-full rounded-lg border border-divider px-3 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
+                  min={0.000001}
+                  onChange={(quantity) => setEditForm({ ...editForm, quantity })}
+                  value={editForm.quantity}
+                />
+              </label>
+              <label className="block text-sm font-medium text-ink/80 md:col-span-2">
+                Ghi chú
+                <textarea
+                  className="mt-1 min-h-24 w-full rounded-lg border border-divider px-3 py-2 text-sm outline-none transition focus:ring-2 focus:ring-brand-400"
+                  onChange={(event) => setEditForm({ ...editForm, note: event.target.value })}
+                  value={editForm.note}
+                />
+              </label>
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button className="inline-flex h-11 items-center justify-center rounded-lg bg-brand-100/40 px-5 text-sm font-bold text-ink/80 transition hover:bg-brand-100" onClick={closeEditTransaction} type="button">
+                Hủy
+              </button>
+              <button className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white shadow-md shadow-brand-500/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={loading} type="submit">
+                <Save size={18} />
+                Lưu lô nhập
+              </button>
+            </div>
+          </form>
+        </AppModal>
+      )}
+
+      {priceConflict && (
+        <AppModal
+          icon={<AlertTriangle size={18} />}
+          onClose={() => setPriceConflict(null)}
+          size="md"
+          title="Lô nhập đã dùng trong đơn hàng"
+        >
+          <div className="space-y-4">
+            <p className="text-sm leading-6 text-ink/80">
+              Lô nhập này đã được dùng trong đơn {priceConflict.orders.length ? priceConflict.orders.join(", ") : "liên quan"}.
+              Bạn cần xóa hoặc cập nhật đơn liên quan trước khi sửa đơn giá, hoặc chọn cập nhật cả giá vốn trên đơn hàng.
+            </p>
+            <label className="flex min-h-11 items-start gap-3 rounded-xl border border-divider bg-canvas/50 px-3 py-3 text-sm text-ink/80">
+              <input
+                checked={cascadeCostChecked}
+                className="mt-0.5 h-4 w-4 accent-brand-600"
+                onChange={(event) => setCascadeCostChecked(event.target.checked)}
+                type="checkbox"
+              />
+              <span>Cập nhật cả giá vốn trên đơn hàng liên quan</span>
+            </label>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button className="inline-flex h-11 items-center justify-center rounded-lg bg-brand-100/40 px-5 text-sm font-bold text-ink/80 transition hover:bg-brand-100" onClick={() => setPriceConflict(null)} type="button">
+                Hủy
+              </button>
+              <button className="inline-flex h-11 items-center justify-center rounded-lg bg-brand-600 px-5 text-sm font-bold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={!cascadeCostChecked} onClick={continuePriceConflict} type="button">
+                Tiếp tục
+              </button>
+            </div>
+          </div>
+        </AppModal>
+      )}
+
+      {cascadeConfirm && (
+        <AppModal
+          icon={<AlertTriangle size={18} />}
+          onClose={() => setCascadeConfirm(null)}
+          size="md"
+          title="Xác nhận cập nhật giá vốn"
+        >
+          <div className="space-y-4">
+            <p className="text-sm leading-6 text-ink/80">
+              Thao tác này sẽ cập nhật giá vốn của các đơn hàng liên quan và tính lại lợi nhuận. Không nên dùng nếu đây là dữ liệu đã chốt.
+            </p>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+              Đơn bị ảnh hưởng: {cascadeConfirm.orders.length ? cascadeConfirm.orders.join(", ") : "các đơn liên quan"}
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button className="inline-flex h-11 items-center justify-center rounded-lg bg-brand-100/40 px-5 text-sm font-bold text-ink/80 transition hover:bg-brand-100" onClick={() => setCascadeConfirm(null)} type="button">
+                Hủy
+              </button>
+              <button className="inline-flex h-11 items-center justify-center rounded-lg bg-red-600 px-5 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={loading} onClick={() => void confirmCascadeCostUpdate()} type="button">
+                Xác nhận cập nhật
+              </button>
+            </div>
+          </div>
+        </AppModal>
+      )}
+
       <div data-testid="inventory-data-card" className="bg-white rounded-2xl border border-divider overflow-hidden shadow-soft-md">
         <div className="p-2 bg-brand-100/30 border-b border-divider">
           <div className="flex rounded-xl border border-divider/50 bg-brand-100/30 p-1.5">
@@ -777,7 +1022,10 @@ export function InventoryPage() {
                         <div className="text-xs text-muted">Ghi chú</div>
                         <div className="text-ink break-words">{tx.note || "-"}</div>
                       </div>
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-2">
+                        {canEditImportTransaction(tx) && (
+                          <button aria-label="Chỉnh sửa lô nhập kho" onClick={() => openEditTransaction(tx)} className="p-2 bg-brand-50 text-brand-600 rounded-lg hover:bg-brand-100 transition-colors" type="button"><Pencil size={16} /></button>
+                        )}
                         <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                       </div>
                     </div>
@@ -818,7 +1066,12 @@ export function InventoryPage() {
                       <TruncatedText as="td" className="px-6 py-4 text-brand-600 max-w-[150px]" tooltip={tx.invoiceFile || undefined}>{tx.invoiceFile || "-"}</TruncatedText>
                       <TruncatedText as="td" className="px-6 py-4 text-muted max-w-[200px]" tooltip={tx.note || undefined}>{tx.note || "-"}</TruncatedText>
                       <td className="px-6 py-4 text-center">
-                        <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                        <div className="flex justify-center gap-2">
+                          {canEditImportTransaction(tx) && (
+                            <button aria-label="Chỉnh sửa lô nhập kho" onClick={() => openEditTransaction(tx)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors" type="button"><Pencil size={16} /></button>
+                          )}
+                          <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                        </div>
                       </td>
                     </tr>
                   ))}

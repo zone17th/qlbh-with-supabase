@@ -35,6 +35,7 @@ import {
   getInventorySummary,
   importStock,
   listTransactions,
+  updateManualImportTransaction,
 } from "./services/inventory.ts";
 import {
   createOrder,
@@ -213,6 +214,9 @@ async function route(ctx: RouteContext): Promise<Response> {
     if (inventoryAction === "transactions" && inventoryId && ctx.method === "DELETE") {
       return await deleteTransaction(inventoryId);
     }
+    if (inventoryAction === "transactions" && inventoryId && ctx.method === "PUT") {
+      return ok(await updateManualImportTransaction(inventoryId, await parseJsonBody(ctx.request)));
+    }
     if (inventoryAction === "summary" && ctx.method === "GET") {
       return ok(await getInventorySummary(ctx.query));
     }
@@ -306,7 +310,7 @@ Deno.serve(async (request) => {
     };
     return await route(ctx);
   } catch (error) {
-    if (error instanceof HttpError) return fail(error.message, error.status);
+    if (error instanceof HttpError) return fail(error.message, error.status, error.details);
     const message = error instanceof Error ? error.message : String(error);
     return fail(`Unexpected error: ${message}`, 500);
   }

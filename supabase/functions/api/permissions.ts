@@ -48,7 +48,7 @@ const ALL_MODULES: PermissionModule[] = [
 
 const MODULE_ACTIONS: Record<PermissionModule, PermissionAction[]> = {
   catalog: ["read", "create", "update", "delete"],
-  inventory: ["read", "import", "export", "delete"],
+  inventory: ["read", "import", "export", "update", "delete"],
   orders: [
     "read",
     "create",
@@ -172,6 +172,13 @@ export function permissionForRequest(
       normalizedMethod === "POST"
     ) {
       return { module: "inventory", action: "export" };
+    }
+    if (
+      inventoryAction === "transactions" &&
+      isPositiveIntegerSegment(segments[4]) &&
+      segments.length === 5 && normalizedMethod === "PUT"
+    ) {
+      return { module: "inventory", action: "update" };
     }
     if (
       inventoryAction === "transactions" &&

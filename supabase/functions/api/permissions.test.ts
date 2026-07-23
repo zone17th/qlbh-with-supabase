@@ -78,6 +78,13 @@ Deno.test("permissionForRequest maps order restore-stock endpoint", () => {
   );
 });
 
+Deno.test("permissionForRequest maps inventory transaction update endpoint", () => {
+  assertEquals(
+    permissionForRequest("PUT", ["api", "v1", "inventory", "transactions", "1"]),
+    { module: "inventory", action: "update" },
+  );
+});
+
 Deno.test("permissionForRequest returns null for unknown subpaths", () => {
   assertEquals(
     permissionForRequest("GET", ["api", "v1", "orders", "1", "nope"]),
@@ -234,6 +241,7 @@ Deno.test("default staff permissions are stable", () => {
 Deno.test("authenticateRequestWithDeps strips staff users permissions", async () => {
   Deno.env.set("SUPABASE_URL", "http://127.0.0.1:54321");
   Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
+  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
   const { authenticateRequestWithDeps } = await import("./auth.ts");
   const auth = await authenticateRequestWithDeps(

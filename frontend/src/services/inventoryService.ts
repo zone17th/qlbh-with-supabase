@@ -4,7 +4,7 @@ import type {
   InventorySummary,
   InventoryTransaction,
 } from "../types/models";
-import type { InventoryExportForm, InventoryImportForm } from "../types/forms";
+import type { InventoryExportForm, InventoryImportForm, InventoryImportUpdateForm } from "../types/forms";
 
 export const inventoryService = {
   transactions(params: PageParams & {
@@ -29,6 +29,9 @@ export const inventoryService = {
   },
   exportStock(form: InventoryExportForm) {
     return api.post<InventoryTransaction[]>("/inventory/exports", form);
+  },
+  updateTransaction(id: number, form: InventoryImportUpdateForm) {
+    return api.put<InventoryTransaction>(`/inventory/transactions/${id}`, form);
   },
   importOptions(productId: number, variantName: string) {
     return api.get<InventoryImportOption[]>("/inventory/import-options", {

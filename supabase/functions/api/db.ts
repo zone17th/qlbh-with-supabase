@@ -18,13 +18,13 @@ export const db = createClient(supabaseUrl, serviceRoleKey, {
 });
 
 export async function unwrap<T>(
-  promise: PromiseLike<{ data: T; error: { message: string; code?: string } | null }>,
+  promise: PromiseLike<{ data: T | null; error: { message: string; code?: string } | null }>,
 ): Promise<T> {
   const { data, error } = await promise;
   if (error) {
     throw new HttpError(500, `Unexpected error: ${error.message}`);
   }
-  return data;
+  return data as T;
 }
 
 export async function maybeOne<T>(

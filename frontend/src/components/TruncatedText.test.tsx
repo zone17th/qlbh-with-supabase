@@ -17,4 +17,13 @@ describe("TruncatedText", () => {
 
     expect(screen.getByText("mtruong...")).toHaveAttribute("title", "mtruong.dev@gmail.com");
   });
+
+  it("supports a two-line clamp without forcing single-line truncation", () => {
+    render(<TruncatedText clampLines={2}>Dia chi khach hang rat dai</TruncatedText>);
+
+    const text = screen.getByText("Dia chi khach hang rat dai");
+    expect(text).toHaveClass("line-clamp-2");
+    expect(text).not.toHaveClass("truncate");
+    expect(text).toHaveAttribute("title", "Dia chi khach hang rat dai");
+  });
 });

@@ -55,6 +55,7 @@ describe("BUSINESS_PERMISSION_OPTIONS", () => {
       "inventory:read",
       "inventory:import",
       "inventory:export",
+      "inventory:update",
       "inventory:delete",
       "orders:read",
       "orders:create",

@@ -197,6 +197,88 @@ describe("OrdersPage", () => {
     expect(within(card).queryByTestId("mobile-order-card-footer-actions")).not.toBeInTheDocument();
   });
 
+  it("shows customer address after customer with two-line clamp and tooltip in the desktop order list", async () => {
+    const address = "Số 12 ngõ 34 đường Nguyễn Trãi, phường Thanh Xuân Trung, quận Thanh Xuân, Hà Nội";
+    const productSummary = "Aula Win60 HE - Đen x1; Keychron K2 - Brown x2";
+    orderMocks.list.mockResolvedValue({
+      items: [
+        {
+          id: 12,
+          orderCode: "ORD-ADDRESS",
+          customerName: "Minh Truong",
+          customerAddress: address,
+          customerPhone: "0900000000",
+          orderDate: "2026-07-23",
+          saleDate: "2026-07-23",
+          status: "CREATED",
+          orderType: "ONLINE",
+          note: null,
+          subTotal: 200000,
+          discountAmount: 0,
+          extraCostTotal: 0,
+          shippingFee: 0,
+          totalAmount: 200000,
+          estimatedCostTotal: 100000,
+          projectedProfit: 100000,
+          items: [
+            {
+              id: 121,
+              productId: 56,
+              productName: "Aula Win60 HE",
+              variantName: "Đen",
+              importTransactionId: 38,
+              importTransactionDate: "2026-03-13",
+              importUnitPrice: 100000,
+              quantity: 1,
+              sellableQuantity: 2,
+              unitSalePrice: 100000,
+              discountAmount: 0,
+              warrantyMonths: 1,
+              lineTotal: 100000,
+            },
+            {
+              id: 122,
+              productId: 57,
+              productName: "Keychron K2",
+              variantName: "Brown",
+              importTransactionId: 39,
+              importTransactionDate: "2026-03-14",
+              importUnitPrice: 50000,
+              quantity: 2,
+              sellableQuantity: 5,
+              unitSalePrice: 50000,
+              discountAmount: 0,
+              warrantyMonths: 1,
+              lineTotal: 100000,
+            },
+          ],
+          extraCosts: [],
+          shippingHistory: [],
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 5000, totalElements: 0, totalPages: 0 });
+    shippingMocks.list.mockResolvedValue({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
+
+    render(<OrdersPage />);
+
+    const addressCell = await screen.findByText(address);
+    const productCell = screen.getByText(productSummary);
+    const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
+
+    expect(headers).toEqual(["Mã đơn", "Khách", "Địa chỉ", "Sản phẩm", "Loại", "Trạng thái", "Tổng", "Thao tác"]);
+    expect(addressCell).toHaveClass("line-clamp-2");
+    expect(addressCell).not.toHaveClass("truncate");
+    expect(addressCell).toHaveAttribute("title", address);
+    expect(productCell).toHaveClass("line-clamp-2");
+    expect(productCell).not.toHaveClass("truncate");
+    expect(productCell).toHaveAttribute("title", productSummary);
+  });
+
   it("uses the shared page navigation and reloads when page size changes", async () => {
     const user = userEvent.setup();
     orderMocks.list.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 25, totalPages: 2 });

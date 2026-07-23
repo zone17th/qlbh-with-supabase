@@ -1,11 +1,13 @@
-import type { ApiResponse, PagedData } from "./types.ts";
+import type { ApiResponse, JsonRecord, PagedData } from "./types.ts";
 
 export class HttpError extends Error {
   readonly status: number;
+  readonly details?: JsonRecord;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, details?: JsonRecord) {
     super(message);
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -34,12 +36,13 @@ export function emptyOk(message = "OK"): Response {
   return ok<null>(null, message);
 }
 
-export function fail(message: string, status = 500): Response {
-  const body: ApiResponse<null> = {
+export function fail(message: string, status = 500, details: JsonRecord = {}): Response {
+  const body: ApiResponse<null> & JsonRecord = {
     success: false,
     message,
     data: null,
     timestamp: new Date().toISOString(),
+    ...details,
   };
   return json(body, status);
 }

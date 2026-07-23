@@ -73,4 +73,26 @@ describe("api client", () => {
     await expect(api.get("/products")).rejects.toThrow("Please login again");
     expect(authMocks.signOut).toHaveBeenCalled();
   });
+
+  it("preserves structured API error fields", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: () =>
+        Promise.resolve({
+          success: false,
+          message: "Linked orders",
+          code: "IMPORT_PRICE_LINKED_ORDERS",
+          orders: ["ORD-001"],
+        }),
+    }) as typeof fetch;
+    const { api } = await import("./api");
+
+    await expect(api.put("/inventory/transactions/10", {})).rejects.toMatchObject({
+      code: "IMPORT_PRICE_LINKED_ORDERS",
+      message: "Linked orders",
+      orders: ["ORD-001"],
+      status: 409,
+    });
+  });
 });

@@ -8,6 +8,7 @@ import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
 import { SearchableSelect, type SearchableSelectOption } from "../components/SearchableSelect";
 import { StatusBadge } from "../components/StatusBadge";
+import { TruncatedText } from "../components/TruncatedText";
 import { catalogService } from "../services/catalogService";
 import { inventoryService } from "../services/inventoryService";
 import { orderService } from "../services/orderService";
@@ -131,6 +132,17 @@ function buildImportLotOptions(
   if (!historicalLot || lots.some((lot) => lot.id === historicalLot.id)) return options;
 
   return [formatImportLotOption(historicalLot, true), ...options];
+}
+
+function formatOrderProductsSummary(order: Order): string {
+  if (order.items.length === 0) return "-";
+
+  return order.items
+    .map((item) => {
+      const variant = item.variantName ? ` - ${item.variantName}` : "";
+      return `${item.productName}${variant} x${formatNumber(item.quantity)}`;
+    })
+    .join("; ");
 }
 
 export function OrdersPage() {
@@ -547,11 +559,13 @@ export function OrdersPage() {
               ))}
             </div>
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="min-w-[1200px] w-full text-sm">
                 <thead className="bg-canvas border-b border-divider">
                   <tr>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Mã đơn</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Khách</th>
+                    <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Địa chỉ</th>
+                    <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Sản phẩm</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Loại</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Trạng thái</th>
                     <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Tổng</th>
@@ -559,7 +573,10 @@ export function OrdersPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-divider">
-                  {orders.map((order) => (
+                  {orders.map((order) => {
+                    const productSummary = formatOrderProductsSummary(order);
+
+                    return (
                     <tr key={order.id} className="hover:bg-canvas transition-colors">
                       <td className="px-6 py-4">
                         <button onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none">
@@ -570,6 +587,26 @@ export function OrdersPage() {
                       <td className="px-6 py-4">
                         <div className="font-medium text-ink">{order.customerName}</div>
                         <div className="text-xs text-muted">{order.customerPhone}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <TruncatedText
+                          as="div"
+                          clampLines={2}
+                          className="max-w-[260px] text-sm leading-5 text-muted"
+                          tooltip={order.customerAddress || undefined}
+                        >
+                          {order.customerAddress || "-"}
+                        </TruncatedText>
+                      </td>
+                      <td className="px-6 py-4">
+                        <TruncatedText
+                          as="div"
+                          clampLines={2}
+                          className="max-w-[280px] text-sm leading-5 text-muted"
+                          tooltip={productSummary === "-" ? undefined : productSummary}
+                        >
+                          {productSummary}
+                        </TruncatedText>
                       </td>
                       <td className="px-6 py-4 text-center">
                         <span className="px-2 py-0.5 bg-brand-100/40 text-ink/80 rounded text-xs font-medium">{ORDER_TYPE_LABELS[order.orderType]}</span>
@@ -598,7 +635,8 @@ export function OrdersPage() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

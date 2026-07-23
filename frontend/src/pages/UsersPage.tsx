@@ -44,6 +44,7 @@ export const BUSINESS_PERMISSION_OPTIONS: PermissionOption[] = [
   { module: "inventory", action: "read", label: "Xem kho" },
   { module: "inventory", action: "import", label: "Nhập kho" },
   { module: "inventory", action: "export", label: "Xuất kho" },
+  { module: "inventory", action: "update", label: "Cập nhật kho" },
   { module: "inventory", action: "delete", label: "Xóa tồn kho" },
   { module: "orders", action: "read", label: "Xem đơn hàng" },
   { module: "orders", action: "create", label: "Thêm mới đơn hàng" },

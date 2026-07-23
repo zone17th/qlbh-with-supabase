@@ -42,6 +42,15 @@ export interface InventoryExportForm {
   items: Array<{ variantName: string; importTransactionId: number; quantity: number }>;
 }
 
+export interface InventoryImportUpdateForm {
+  importPrice: number;
+  invoiceFile: string;
+  note: string;
+  quantity: number;
+  transactionDate: string;
+  updateLinkedOrdersCost?: boolean;
+}
+
 export interface OrderForm {
   id?: number;
   orderCode?: string;

@@ -3,6 +3,7 @@ import {
   badRequest,
   emptyOk,
   equalsIgnoreCase,
+  HttpError,
   includesIgnoreCase,
   isBlank,
   isIsoDate,
@@ -26,6 +27,38 @@ import {
   toNumberMoney,
   toNumberQty,
 } from "../money.ts";
+
+export const IMPORT_PRICE_LINKED_ORDERS_CODE = "IMPORT_PRICE_LINKED_ORDERS";
+
+type LinkedOrderRow = {
+  id: number;
+  order_code: string;
+  status: string;
+  total_amount: unknown;
+  shipping_fee: unknown;
+  extra_cost_total: unknown;
+  actual_shipping_fee?: unknown;
+  additional_cost?: unknown;
+  actual_profit?: unknown;
+};
+
+type ManualImportUsage = {
+  linkedOrders: LinkedOrderRow[];
+  usedQuantity: bigint;
+};
+
+type InventoryUpdateDeps = {
+  getManualImportUsage(importTransactionId: number): Promise<ManualImportUsage>;
+  getTransaction(id: number): Promise<any | null>;
+  listOrderItemsForCost(orderId: number): Promise<any[]>;
+  updateLinkedOrderItemPrices(
+    importTransactionId: number,
+    orderIds: number[],
+    importPrice: bigint,
+  ): Promise<void>;
+  updateOrderCosts(orderId: number, patch: Record<string, unknown>): Promise<void>;
+  updateTransaction(id: number, patch: Record<string, unknown>): Promise<any>;
+};
 
 export function inventoryTransactionDto(row: any) {
   return {
@@ -77,6 +110,18 @@ function requirePositiveQuantity(value: unknown) {
   const parsed = qty(value);
   if (parsed <= 0n) badRequest("Số lượng phải > 0");
   return parsed;
+}
+
+function hasOwn(body: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(body, key);
+}
+
+function requirePlainBody(body: any): Record<string, unknown> {
+  if (!body) badRequest("Thiếu dữ liệu request");
+  if (typeof body !== "object" || Array.isArray(body)) {
+    badRequest("Dữ liệu request không hợp lệ");
+  }
+  return body;
 }
 
 async function fetchAllTransactions() {
@@ -190,13 +235,15 @@ export async function getInventorySummary(query: URLSearchParams) {
   let data = [...summaries.values()].map((summary) => {
     const key = `${summary.productId}|${String(summary.variantName ?? "").toLowerCase()}`;
     const pendingOrderQuantity = pending.get(key) ?? 0n;
-    const currentStock = summary.totalImported - summary.totalExported;
+    const totalImported = summary.totalImported as bigint;
+    const totalExported = summary.totalExported as bigint;
+    const currentStock = totalImported - totalExported;
     return {
       ...summary,
       currentStock,
       pendingOrderQuantity,
       availableAfterPending: currentStock - pendingOrderQuantity,
-      averageImportPrice: averageMoney(summary.totalImportAmount, summary.totalImported),
+      averageImportPrice: averageMoney(summary.totalImportAmount as bigint, totalImported),
     };
   });
 
@@ -319,6 +366,220 @@ export async function getSellableQuantityByImportTransaction(importTransactionId
     0n,
   );
   return qty(tx.quantity) - usedInOrders - manuallyExported;
+}
+
+async function getManualImportUsage(importTransactionId: number): Promise<ManualImportUsage> {
+  const orderItems = await unwrap<any[]>(
+    db
+      .from("sales_order_items")
+      .select("order_id,quantity")
+      .eq("import_transaction_id", importTransactionId),
+  );
+  const orderIds = [...new Set(orderItems.map((item) => Number(item.order_id)))];
+  let linkedOrders: LinkedOrderRow[] = [];
+  let usedInOrders = 0n;
+
+  if (orderIds.length > 0) {
+    const orders = await unwrap<any[]>(
+      db
+        .from("sales_orders")
+        .select(
+          "id,order_code,status,total_amount,shipping_fee,extra_cost_total,actual_shipping_fee,additional_cost,actual_profit",
+        )
+        .in("id", orderIds),
+    );
+    linkedOrders = orders
+      .filter((order) => order.status !== "CANCELLED")
+      .map((order) => ({
+        id: Number(order.id),
+        order_code: order.order_code,
+        status: order.status,
+        total_amount: order.total_amount,
+        shipping_fee: order.shipping_fee,
+        extra_cost_total: order.extra_cost_total,
+        actual_shipping_fee: order.actual_shipping_fee,
+        additional_cost: order.additional_cost,
+        actual_profit: order.actual_profit,
+      }));
+    const activeOrderIds = new Set(linkedOrders.map((order) => order.id));
+    usedInOrders = orderItems.reduce((sum, item) => {
+      if (!activeOrderIds.has(Number(item.order_id))) return sum;
+      return sum + qty(item.quantity);
+    }, 0n);
+  }
+
+  const manualExports = await unwrap<any[]>(
+    db
+      .from("inventory_transactions")
+      .select("quantity")
+      .eq("import_transaction_id", importTransactionId)
+      .eq("transaction_type", "EXPORT")
+      .eq("source", "MANUAL"),
+  );
+  const manuallyExported = manualExports.reduce(
+    (sum, row) => sum + qty(row.quantity),
+    0n,
+  );
+
+  return {
+    linkedOrders,
+    usedQuantity: usedInOrders + manuallyExported,
+  };
+}
+
+function buildManualImportPatch(tx: any, body: Record<string, unknown>) {
+  const nextImportPrice = hasOwn(body, "importPrice")
+    ? money(body.importPrice)
+    : nvlMoney(tx.import_price);
+  if (nextImportPrice < 0n) badRequest("Đơn giá nhập phải >= 0");
+
+  const nextQuantity = hasOwn(body, "quantity")
+    ? requirePositiveQuantity(body.quantity)
+    : qty(tx.quantity);
+  const transactionDate = hasOwn(body, "transactionDate")
+    ? body.transactionDate
+    : tx.transaction_date;
+  if (!isIsoDate(typeof transactionDate === "string" ? transactionDate : null)) {
+    badRequest("Ngày nhập không hợp lệ");
+  }
+
+  return {
+    importPriceChanged: nextImportPrice !== nvlMoney(tx.import_price),
+    importPrice: nextImportPrice,
+    quantity: nextQuantity,
+    patch: {
+      import_price: toDbMoney(nextImportPrice),
+      invoice_file: hasOwn(body, "invoiceFile") ? trimOrNull(body.invoiceFile) : tx.invoice_file,
+      note: hasOwn(body, "note") ? trimOrNull(body.note) : tx.note,
+      quantity: toDbQty(nextQuantity),
+      transaction_date: transactionDate,
+    },
+  };
+}
+
+function linkedOrderCodes(orders: LinkedOrderRow[]): string[] {
+  return [...new Set(orders.map((order) => String(order.order_code)))];
+}
+
+async function cascadeLinkedOrderCosts(
+  importTransactionId: number,
+  importPrice: bigint,
+  linkedOrders: LinkedOrderRow[],
+  deps: InventoryUpdateDeps,
+) {
+  if (linkedOrders.length === 0) return;
+  const orderIds = linkedOrders.map((order) => Number(order.id));
+  await deps.updateLinkedOrderItemPrices(importTransactionId, orderIds, importPrice);
+
+  for (const order of linkedOrders) {
+    const items = await deps.listOrderItemsForCost(Number(order.id));
+    const estimatedCostTotal = items.reduce(
+      (sum, item) => sum + moneyTimesQtyToMoney(nvlMoney(item.import_unit_price), qty(item.quantity)),
+      0n,
+    );
+    const projectedProfit = money(order.total_amount) - estimatedCostTotal -
+      nvlMoney(order.shipping_fee) - nvlMoney(order.extra_cost_total);
+    const patch: Record<string, unknown> = {
+      estimated_cost_total: toDbMoney(estimatedCostTotal),
+      projected_profit: toDbMoney(projectedProfit),
+    };
+    if (order.actual_profit !== null && order.actual_profit !== undefined) {
+      const actualShippingFee = order.actual_shipping_fee === null ||
+          order.actual_shipping_fee === undefined
+        ? nvlMoney(order.shipping_fee)
+        : money(order.actual_shipping_fee);
+      const additionalCost = nvlMoney(order.additional_cost);
+      patch.actual_profit = toDbMoney(
+        money(order.total_amount) - estimatedCostTotal - actualShippingFee -
+          additionalCost,
+      );
+    }
+    await deps.updateOrderCosts(Number(order.id), patch);
+  }
+}
+
+const inventoryUpdateDeps: InventoryUpdateDeps = {
+  async getTransaction(id: number) {
+    return await maybeOne<any>(
+      db.from("inventory_transactions").select("*").eq("id", id).single(),
+    );
+  },
+  getManualImportUsage,
+  async listOrderItemsForCost(orderId: number) {
+    return await unwrap<any[]>(
+      db
+        .from("sales_order_items")
+        .select("quantity,import_unit_price")
+        .eq("order_id", orderId),
+    );
+  },
+  async updateLinkedOrderItemPrices(
+    importTransactionId: number,
+    orderIds: number[],
+    importPrice: bigint,
+  ) {
+    await unwrap(
+      db
+        .from("sales_order_items")
+        .update({ import_unit_price: toDbMoney(importPrice) })
+        .eq("import_transaction_id", importTransactionId)
+        .in("order_id", orderIds),
+    );
+  },
+  async updateOrderCosts(orderId: number, patch: Record<string, unknown>) {
+    await unwrap(db.from("sales_orders").update(patch).eq("id", orderId));
+  },
+  async updateTransaction(id: number, patch: Record<string, unknown>) {
+    return await unwrap<any>(
+      db
+        .from("inventory_transactions")
+        .update(patch)
+        .eq("id", id)
+        .select("*")
+        .single(),
+    );
+  },
+};
+
+export async function updateManualImportTransactionWithDeps(
+  id: number,
+  rawBody: any,
+  deps: InventoryUpdateDeps,
+) {
+  const body = requirePlainBody(rawBody);
+  const tx = await deps.getTransaction(id);
+  if (!tx) notFound("Không tìm thấy giao dịch kho");
+  if (tx.transaction_type !== "IMPORT" || tx.source !== "MANUAL") {
+    badRequest("Chỉ có thể chỉnh sửa lô nhập kho thủ công");
+  }
+
+  const update = buildManualImportPatch(tx, body);
+  const usage = await deps.getManualImportUsage(id);
+  if (update.quantity < usage.usedQuantity) {
+    badRequest(
+      `Số lượng mới không được nhỏ hơn số lượng đã dùng từ lô này. Đã dùng: ${toNumberQty(usage.usedQuantity)}`,
+    );
+  }
+
+  if (update.importPriceChanged && usage.linkedOrders.length > 0) {
+    if (body.updateLinkedOrdersCost !== true) {
+      throw new HttpError(
+        409,
+        "Lô nhập này đã được dùng trong đơn hàng",
+        {
+          code: IMPORT_PRICE_LINKED_ORDERS_CODE,
+          orders: linkedOrderCodes(usage.linkedOrders),
+        },
+      );
+    }
+    await cascadeLinkedOrderCosts(id, update.importPrice, usage.linkedOrders, deps);
+  }
+
+  return inventoryTransactionDto(await deps.updateTransaction(id, update.patch));
+}
+
+export async function updateManualImportTransaction(id: number, body: any) {
+  return await updateManualImportTransactionWithDeps(id, body, inventoryUpdateDeps);
 }
 
 export async function exportStock(body: any) {
