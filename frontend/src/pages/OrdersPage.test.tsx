@@ -123,8 +123,10 @@ describe("OrdersPage", () => {
 
     const actionCell = within(row).getAllByRole("cell")[6];
     const actionButtons = within(actionCell).getAllByRole("button");
+    const actionRail = actionCell.querySelector("div");
 
     expect(actionButtons).toHaveLength(4);
+    expect(actionRail).toHaveClass("ml-auto", "w-fit");
     expect(actionButtons.every((button) => button.textContent?.trim() === "")).toBe(true);
     expect(actionButtons.every((button) => button.title === button.getAttribute("aria-label"))).toBe(true);
     expect(actionButtons.every((button) => button.title.length > 0)).toBe(true);

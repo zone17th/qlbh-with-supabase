@@ -732,7 +732,7 @@ export function OrdersPage() {
                         {formatMoney(order.actualProfit ?? order.projectedProfit)}
                       </td>
                       <td className="w-[136px] px-6 py-4">
-                        <div className="ml-auto inline-flex flex-nowrap items-center justify-end gap-0.5 rounded-lg border border-divider bg-canvas/60 p-1 shadow-soft-sm">
+                        <div className="ml-auto flex w-fit flex-nowrap items-center justify-end gap-0.5 rounded-lg border border-divider bg-canvas/60 p-1 shadow-soft-sm">
                           {order.status === "CREATED" && (
                             <button aria-label="Chỉnh sửa đơn hàng" title="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-brand-600 transition-colors hover:bg-brand-50"><Pencil aria-hidden="true" size={16} /></button>
                           )}
