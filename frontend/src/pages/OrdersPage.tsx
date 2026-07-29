@@ -623,37 +623,22 @@ export function OrdersPage() {
           ) : (
             <>
             <div className="md:hidden divide-y divide-divider">
-              {orders.map((order) => (
+              {orders.map((order) => {
+                const productSummary = formatOrderProductsSummary(order);
+
+                return (
                 <div key={order.id} data-testid="mobile-order-card" className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
+                  <div data-testid="mobile-order-card-header" className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
                       <button aria-label={order.orderCode} onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none break-words">
                         <span>{order.orderCode}</span>
                       </button>
-                      <div data-testid="order-meta" className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
+                      <div data-testid="order-meta" className="mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
                         <span className="text-xs text-muted">{formatDate(order.saleDate)}</span>
-                        <span data-testid="order-badges" className="flex shrink-0 items-center gap-1">
+                        <span data-testid="order-badges" className="flex shrink-0 items-baseline gap-1">
                           <OrderTypeBadge orderType={order.orderType} />
                           <StatusBadge status={order.status} compact />
                         </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-medium text-ink break-words">{order.customerName}</div>
-                    <div className="text-xs text-muted">{order.customerPhone}</div>
-                  </div>
-                  <div data-testid="mobile-order-card-total-actions" className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-divider pt-3 text-sm">
-                    <div className="grid min-w-0 grid-cols-2 gap-2">
-                      <div>
-                        <div className="whitespace-nowrap text-[9px] font-bold uppercase leading-3 text-muted">KH thanh toán</div>
-                        <div className="mt-0.5 font-bold text-ink">{formatMoney(order.totalAmount)}</div>
-                      </div>
-                      <div>
-                        <div className="whitespace-nowrap text-[9px] font-bold uppercase leading-3 text-muted">Lợi nhuận</div>
-                        <div className={`mt-0.5 font-bold ${(order.actualProfit ?? order.projectedProfit) >= 0 ? "text-emerald-700" : "text-red-600"}`}>
-                          {formatMoney(order.actualProfit ?? order.projectedProfit)}
-                        </div>
                       </div>
                     </div>
                     <div data-testid="mobile-order-action-rail" className="inline-flex shrink-0 flex-nowrap items-center justify-end gap-0.5 rounded-lg border border-divider bg-canvas/60 p-1 shadow-soft-sm">
@@ -666,8 +651,34 @@ export function OrdersPage() {
                       <button aria-label="Xóa đơn hàng" title="Xóa đơn hàng" onClick={() => void remove(order)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50"><Trash2 aria-hidden="true" size={16} /></button>
                     </div>
                   </div>
+                  <div className="space-y-2">
+                    <div data-testid="mobile-order-customer-row" className="flex min-w-0 items-baseline gap-4">
+                      <div className="max-w-[55%] shrink-0 break-words font-medium leading-5 text-ink">{order.customerName}</div>
+                      <TruncatedText as="div" clampLines={2} className="min-w-0 flex-1 text-left text-sm leading-5 text-muted" tooltip={order.customerAddress || undefined}>{order.customerAddress || "-"}</TruncatedText>
+                    </div>
+                    <div className="text-xs text-muted">{order.customerPhone}</div>
+                    <div className="flex min-w-0 items-baseline gap-2 text-sm">
+                      <span className="shrink-0 text-xs font-bold leading-5 text-ink/70">Sản phẩm</span>
+                      <TruncatedText as="div" clampLines={2} className="min-w-0 flex-1 leading-5 text-muted" tooltip={productSummary === "-" ? undefined : productSummary}>{productSummary}</TruncatedText>
+                    </div>
+                  </div>
+                  <div data-testid="mobile-order-card-total-actions" className="text-sm">
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      <div>
+                        <div className="whitespace-nowrap text-[9px] font-bold uppercase leading-3 text-muted">KH thanh toán</div>
+                        <div className="mt-0.5 font-bold text-ink">{formatMoney(order.totalAmount)}</div>
+                      </div>
+                      <div>
+                        <div className="whitespace-nowrap text-[9px] font-bold uppercase leading-3 text-muted">Lợi nhuận</div>
+                        <div className={`mt-0.5 font-bold ${(order.actualProfit ?? order.projectedProfit) >= 0 ? "text-emerald-700" : "text-red-600"}`}>
+                          {formatMoney(order.actualProfit ?? order.projectedProfit)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
             <div className="hidden md:block overflow-x-auto">
               <table className="min-w-[1120px] w-full text-sm">
@@ -692,9 +703,9 @@ export function OrdersPage() {
                         <button aria-label={order.orderCode} onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none">
                           <span>{order.orderCode}</span>
                         </button>
-                        <div data-testid="order-meta" className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
+                        <div data-testid="order-meta" className="mt-0.5 flex items-baseline gap-1.5 whitespace-nowrap">
                           <span className="text-xs text-muted">{formatDate(order.saleDate)}</span>
-                          <span data-testid="order-badges" className="flex shrink-0 items-center gap-1">
+                          <span data-testid="order-badges" className="flex shrink-0 items-baseline gap-1">
                             <OrderTypeBadge orderType={order.orderType} />
                             <StatusBadge status={order.status} compact />
                           </span>

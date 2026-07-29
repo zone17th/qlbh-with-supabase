@@ -300,8 +300,8 @@ describe("OrdersPage", () => {
     render(<OrdersPage />);
 
     const card = await screen.findByTestId("mobile-order-card");
-    const totalActions = within(card).getByTestId("mobile-order-card-total-actions");
-    const actionRail = within(totalActions).getByTestId("mobile-order-action-rail");
+    const header = within(card).getByTestId("mobile-order-card-header");
+    const actionRail = within(header).getByTestId("mobile-order-action-rail");
 
     expect(actionRail).toHaveClass("flex-nowrap");
     expect(within(actionRail).getAllByRole("button")).toHaveLength(3);
@@ -347,12 +347,72 @@ describe("OrdersPage", () => {
     const card = await screen.findByTestId("mobile-order-card");
     const totalActions = within(card).getByTestId("mobile-order-card-total-actions");
     const badgeGroup = within(card).getByTestId("order-badges");
+    const header = within(card).getByTestId("mobile-order-card-header");
 
     expect(within(badgeGroup).getByText("Hoàn thành")).toBeInTheDocument();
-    expect(within(card).queryByTestId("mobile-order-card-header-actions")).not.toBeInTheDocument();
     expect(within(totalActions).getByText(/200\.000/)).toBeInTheDocument();
-    expect(within(totalActions).getByRole("button", { name: "Xóa đơn hàng" })).toBeInTheDocument();
+    expect(totalActions).not.toHaveClass("border-t");
+    expect(within(header).getByRole("button", { name: "Xóa đơn hàng" })).toBeInTheDocument();
+    expect(within(totalActions).queryByTestId("mobile-order-action-rail")).not.toBeInTheDocument();
     expect(within(card).queryByTestId("mobile-order-card-footer-actions")).not.toBeInTheDocument();
+  });
+
+  it("shows address and product summary on mobile order cards", async () => {
+    orderMocks.list.mockResolvedValue({
+      items: [{
+        id: 9,
+        orderCode: "ORD-MOBILE-DETAILS",
+        customerName: "Phuong Le",
+        customerAddress: "12 Nguyễn Trãi, Hà Nội",
+        customerPhone: "0900000000",
+        orderDate: "2026-07-21",
+        saleDate: "2026-07-21",
+        status: "COMPLETED",
+        orderType: "ONLINE",
+        note: null,
+        subTotal: 200000,
+        discountAmount: 0,
+        extraCostTotal: 0,
+        shippingFee: 0,
+        totalAmount: 200000,
+        estimatedCostTotal: 100000,
+        projectedProfit: 100000,
+        items: [{
+          id: 1,
+          productId: 56,
+          productName: "Aula Win60 HE",
+          variantName: "Đen",
+          quantity: 2,
+          unitSalePrice: 100000,
+          discountAmount: 0,
+          lineTotal: 200000,
+        }],
+        extraCosts: [],
+        shippingHistory: [],
+      }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 5000, totalElements: 0, totalPages: 0 });
+    shippingMocks.list.mockResolvedValue({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
+
+    render(<OrdersPage />);
+
+    const card = await screen.findByTestId("mobile-order-card");
+    const customerRow = within(card).getByTestId("mobile-order-customer-row");
+    const customerAddress = within(card).getByText("12 Nguyễn Trãi, Hà Nội");
+    const productLabel = within(card).getByText("Sản phẩm");
+    expect(within(card).queryByText("Địa chỉ")).not.toBeInTheDocument();
+    expect(within(card).getByTestId("order-meta")).toHaveClass("items-baseline");
+    expect(customerRow).toHaveClass("flex", "items-baseline", "gap-4");
+    expect(customerRow).toContainElement(within(card).getByText("Phuong Le"));
+    expect(customerRow).toContainElement(customerAddress);
+    expect(customerAddress).toHaveClass("flex-1", "text-left");
+    expect(productLabel).toHaveClass("font-bold", "leading-5");
+    expect(productLabel.parentElement).toHaveClass("flex", "items-baseline");
+    expect(within(card).getByText("Aula Win60 HE - Đen x2")).toBeInTheDocument();
   });
 
   it("shows customer address after customer with two-line clamp and tooltip in the desktop order list", async () => {
@@ -424,8 +484,9 @@ describe("OrdersPage", () => {
 
     render(<OrdersPage />);
 
-    const addressCell = await screen.findByText(address);
-    const productCell = screen.getByText(productSummary);
+    const addressCell = (await screen.findAllByText(address)).find((element) => element.closest("tr"));
+    const productCell = screen.getAllByText(productSummary).find((element) => element.closest("tr"));
+    if (!addressCell || !productCell) throw new Error("Desktop order cells not found");
     const row = addressCell.closest("tr");
     if (!row) throw new Error("Order row not found");
     const cells = within(row).getAllByRole("cell");
@@ -440,6 +501,8 @@ describe("OrdersPage", () => {
     expect(orderTypeBadge.closest("button")).toBeNull();
     expect(statusBadge.closest("button")).toBeNull();
     expect(orderMeta).toHaveTextContent("23-07-2026");
+    expect(orderMeta).toHaveClass("items-baseline");
+    expect(badgeGroup).toHaveClass("items-baseline");
     expect(orderMeta).toContainElement(badgeGroup);
     expect(within(cells[4]).getByText(/200\.000/)).toBeInTheDocument();
     expect(within(cells[5]).getByText(/100\.000/)).toBeInTheDocument();

@@ -171,6 +171,27 @@ describe("InventoryPage", () => {
     await waitFor(() => expect(inventoryMocks.summary).toHaveBeenCalledWith(expect.objectContaining({ page: 0, size: 50 })));
   });
 
+  it("aligns summary mobile variants and values for compact cards", async () => {
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await screen.findAllByText("Áo thun");
+
+    const mobileCard = screen.getByTestId("inventory-summary-mobile-card-1");
+    expect(within(mobileCard).getByText("Đen").parentElement).toHaveClass("flex", "items-baseline");
+    const availableLabel = within(mobileCard).getByText("Khả dụng");
+    expect(availableLabel).toHaveClass("leading-5");
+    expect(availableLabel.parentElement).toHaveClass("flex", "items-baseline");
+    expect(availableLabel.parentElement?.lastElementChild).toHaveClass("leading-5");
+    for (const label of ["Đơn giá nhập TB", "Tồn hiện tại", "Tổng nhập", "Tổng xuất", "Chờ giao", "Đã giao"]) {
+      const labelElement = within(mobileCard).getByText(label);
+      expect(labelElement).toHaveClass("leading-5");
+      expect(labelElement.parentElement).toHaveClass("flex", "items-baseline");
+      expect(labelElement.parentElement?.lastElementChild).toHaveClass("leading-5");
+    }
+  });
+
   it("shows inventory summary and transaction history as separate tabs", async () => {
     const user = userEvent.setup();
     mockInventoryPageData();
@@ -200,6 +221,84 @@ describe("InventoryPage", () => {
 
     expect(within(dataCard).getByRole("tab", { name: "Tổng hợp tồn kho" })).toBeInTheDocument();
     expect(within(dataCard).getByRole("button", { name: "Tìm kiếm tồn kho" })).toBeInTheDocument();
+  });
+
+  it("combines transaction identity metadata and type beside the product name", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData({ transactions: [manualImportTransaction({ id: 410, transactionDate: "2026-07-27" })] });
+
+    render(<InventoryPage />);
+
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+
+    const table = screen.getByRole("table");
+    const row = within(table).getAllByRole("row")[1];
+    const productCell = within(row).getAllByRole("cell")[0];
+    const variantCell = within(row).getAllByRole("cell")[1];
+    const headers = within(table).getAllByRole("columnheader").map((header) => header.textContent?.trim());
+
+    expect(headers).toEqual(["Sản phẩm", "Phân loại", "Nguồn", "Đơn giá nhập", "Số lượng", "Ghi chú", "Thao tác"]);
+    expect(productCell).toHaveTextContent("Áo thun");
+    expect(productCell).toHaveTextContent("#410 · 27-07-2026");
+    const metadata = within(productCell).getByText("#410 · 27-07-2026");
+    expect(metadata.parentElement?.textContent).toContain("Nhập");
+    expect(within(variantCell).getByText("Đen")).toHaveClass("inline-flex", "rounded", "text-sm");
+
+    const mobileIdentity = within(screen.getByTestId("inventory-transactions-mobile")).getByText("#410 · 27-07-2026");
+    expect(mobileIdentity.parentElement?.textContent).toContain("Nhập");
+    expect(mobileIdentity.parentElement).toHaveClass("items-baseline");
+    const mobileHeader = screen.getByTestId("inventory-transaction-mobile-header-410");
+    expect(within(mobileHeader).getByText("Áo thun")).toBeInTheDocument();
+    expect(within(mobileHeader).getByText("Đen").parentElement).toHaveClass("flex", "items-baseline");
+    expect(within(mobileHeader).getByText("Thủ công")).toHaveClass("text-sm");
+    expect(within(mobileHeader).getByRole("button", { name: "Xóa giao dịch kho" })).toBeInTheDocument();
+
+    const mobileList = screen.getByTestId("inventory-transactions-mobile");
+    for (const label of ["Số lượng", "Đơn giá nhập"]) {
+      const labelElement = within(mobileList).getByText(label);
+      expect(labelElement).toHaveClass("leading-5");
+      expect(labelElement.parentElement).toHaveClass("flex", "items-baseline");
+      expect(labelElement.parentElement?.lastElementChild).toHaveClass("leading-5");
+    }
+    expect(within(mobileList).queryByText("File hóa đơn")).not.toBeInTheDocument();
+    expect(within(mobileList).getByText("Đơn giá nhập").parentElement?.lastElementChild).toHaveClass("break-words");
+  });
+
+  it("separates transaction filters from the result list", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+
+    expect(screen.getByTestId("inventory-transaction-filters")).toHaveClass("mb-4");
+  });
+
+  it("renders the transaction source as a badge in its own column", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData({ transactions: [manualImportTransaction({ source: "MANUAL" })] });
+
+    render(<InventoryPage />);
+
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+
+    const row = within(screen.getByRole("table")).getAllByRole("row")[1];
+    const sourceCell = within(row).getAllByRole("cell")[2];
+    expect(within(sourceCell).getByText("Thủ công")).toHaveClass("inline-flex", "rounded-md", "text-sm");
+  });
+
+  it("caps the transaction date range width on wide screens", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData();
+
+    render(<InventoryPage />);
+
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+
+    const dateRange = screen.getByRole("group", { name: "Ngày giao dịch" });
+    expect(dateRange).toHaveClass("xl:w-[420px]", "xl:flex-none");
+    expect(dateRange).not.toHaveClass("flex-[2]");
   });
 
   it("anchors transaction actions to the row edge without an empty edit slot", async () => {

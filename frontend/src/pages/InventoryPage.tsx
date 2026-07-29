@@ -45,6 +45,38 @@ const emptyImportUpdate: InventoryImportUpdateForm = {
   updateLinkedOrdersCost: false,
 };
 
+function InventoryTypeBadge({ type }: { type: InventoryTransaction["type"] }) {
+  const isImport = type === "IMPORT";
+
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold leading-none ${isImport ? "border-green-100 bg-green-50 text-green-700" : "border-orange-100 bg-orange-50 text-orange-700"}`}>
+      {isImport ? "Nhập" : "Xuất"}
+    </span>
+  );
+}
+
+function InventoryVariantBadge({ variantName }: { variantName?: string | null }) {
+  if (!variantName) return <span className="text-muted">-</span>;
+
+  return <span className="inline-flex shrink-0 rounded border border-brand-100 bg-brand-50 px-2 py-0.5 text-sm text-brand-700">{variantName}</span>;
+}
+
+function InventorySourceBadge({ source }: { source: InventoryTransaction["source"] }) {
+  const sourceConfig = source === "ORDER"
+    ? { label: "Đơn hàng", className: "border-blue-100 bg-blue-50 text-blue-700" }
+    : source === "ORDER_CANCEL"
+      ? { label: "Hoàn kho", className: "border-amber-100 bg-amber-50 text-amber-700" }
+      : source === "MANUAL"
+        ? { label: "Thủ công", className: "border-divider bg-canvas text-muted" }
+        : { label: "Khác", className: "border-divider bg-canvas text-muted" };
+
+  return (
+    <span className={`inline-flex items-center rounded-md border px-2 py-1 text-sm font-semibold leading-tight ${sourceConfig.className}`}>
+      {sourceConfig.label}
+    </span>
+  );
+}
+
 type InventoryModal = "IMPORT" | "EXPORT" | null;
 type LinkedOrderPriceConflict = {
   orders: string[];
@@ -874,26 +906,28 @@ export function InventoryPage() {
               </div>
             ) : (
               <>
-                <div className="md:hidden divide-y divide-divider">
+                <div data-testid="inventory-summary-mobile" className="md:hidden divide-y divide-divider">
                   {summary.map((item) => (
-                    <div key={`${item.productId}-${item.variantName}`} className="p-4 space-y-3">
+                    <div data-testid={`inventory-summary-mobile-card-${item.productId}`} key={`${item.productId}-${item.variantName}`} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="font-bold text-ink break-words">{item.productName}</div>
-                          <span className="mt-1 inline-flex px-2 py-0.5 bg-brand-50 text-brand-700 rounded text-xs border border-brand-100">{item.variantName}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-baseline gap-2">
+                            <div className="min-w-0 font-bold text-ink break-words">{item.productName}</div>
+                            <InventoryVariantBadge variantName={item.variantName} />
+                          </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">Khả dụng</div>
-                          <div className="font-bold text-emerald-600">{formatNumber(item.availableAfterPending)}</div>
+                        <div className="flex shrink-0 items-baseline gap-2">
+                          <div className="whitespace-nowrap text-[11px] font-semibold uppercase leading-5 tracking-wider text-muted">Khả dụng</div>
+                          <div className="break-words font-bold leading-5 text-emerald-600">{formatNumber(item.availableAfterPending)}</div>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div><div className="text-xs text-muted">Đơn giá nhập TB</div><div className="font-medium text-ink">{formatMoney(item.averageImportPrice)}</div></div>
-                        <div><div className="text-xs text-muted">Tồn hiện tại</div><div className="font-medium text-ink">{formatNumber(item.currentStock)}</div></div>
-                        <div><div className="text-xs text-muted">Tổng nhập</div><div className="font-semibold text-brand-600">{formatNumber(item.totalImported)}</div></div>
-                        <div><div className="text-xs text-muted">Tổng xuất</div><div className="font-semibold text-orange-600">{formatNumber(item.totalExported)}</div></div>
-                        <div><div className="text-xs text-muted">Chờ giao</div><div className="text-ink">{formatNumber(item.pendingOrderQuantity)}</div></div>
-                        <div><div className="text-xs text-muted">Đã giao</div><div className="text-ink">{formatNumber(item.shippedOrderQuantity)}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Đơn giá nhập TB</div><div className="min-w-0 break-words font-medium leading-5 text-ink">{formatMoney(item.averageImportPrice)}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Tồn hiện tại</div><div className="min-w-0 break-words font-medium leading-5 text-ink">{formatNumber(item.currentStock)}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Tổng nhập</div><div className="min-w-0 break-words font-semibold leading-5 text-brand-600">{formatNumber(item.totalImported)}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Tổng xuất</div><div className="min-w-0 break-words font-semibold leading-5 text-orange-600">{formatNumber(item.totalExported)}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Chờ giao</div><div className="min-w-0 break-words leading-5 text-ink">{formatNumber(item.pendingOrderQuantity)}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Đã giao</div><div className="min-w-0 break-words leading-5 text-ink">{formatNumber(item.shippedOrderQuantity)}</div></div>
                       </div>
                     </div>
                   ))}
@@ -951,7 +985,7 @@ export function InventoryPage() {
       {dataTab === "TRANSACTIONS" && (
       <>
         <h3 className="sr-only">Lịch sử giao dịch kho</h3>
-        <div className="p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
+        <div data-testid="inventory-transaction-filters" className="mb-4 p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
           <div className="flex flex-col flex-1 min-w-[150px]">
             <label className="text-sm font-semibold text-muted mb-1">Loại giao dịch</label>
             <select value={txType} onChange={(e) => setTxType(e.target.value)} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white">
@@ -976,7 +1010,7 @@ export function InventoryPage() {
               <input type="text" placeholder="Tất cả phân loại" value={txVariantName} onChange={(e) => setTxVariantName(e.target.value)} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white" />
             </div> */}
           <DateRangePicker
-            className="min-w-[260px] flex-[2]"
+            className="min-w-[260px] flex-1 xl:w-[420px] xl:flex-none"
             fromValue={txDateFrom}
             label="Ngày giao dịch"
             onFromChange={setTxDateFrom}
@@ -1001,34 +1035,35 @@ export function InventoryPage() {
               </div>
             ) : (
               <>
-                <div className="md:hidden divide-y divide-divider">
+                <div data-testid="inventory-transactions-mobile" className="md:hidden divide-y divide-divider">
                   {transactions.map((tx) => (
                     <div key={tx.id} className="p-4 space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-muted">#{tx.id} · {formatDate(tx.transactionDate)}</div>
-                          <div className="mt-1 font-bold text-ink break-words">{tx.productName}</div>
-                          <div className="text-sm text-muted">{tx.variantName || "-"}</div>
+                      <div data-testid={`inventory-transaction-mobile-header-${tx.id}`} className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-baseline gap-2">
+                            <div className="min-w-0 font-bold text-ink break-words">{tx.productName}</div>
+                            {tx.variantName && <InventoryVariantBadge variantName={tx.variantName} />}
+                            <InventorySourceBadge source={tx.source} />
+                          </div>
+                          <div className="mt-1 inline-flex items-baseline gap-2">
+                            <div className="whitespace-nowrap text-xs font-semibold text-muted">#{tx.id} · {formatDate(tx.transactionDate)}</div>
+                            <InventoryTypeBadge type={tx.type} />
+                          </div>
                         </div>
-                        <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${tx.type === "IMPORT" ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700"}`}>
-                          {tx.type === "IMPORT" ? "Nhập" : "Xuất"}
-                        </span>
+                        <div className="flex shrink-0 justify-end gap-2">
+                          {canEditImportTransaction(tx) && (
+                            <button aria-label="Chỉnh sửa lô nhập kho" onClick={() => openEditTransaction(tx)} className="p-2 bg-brand-50 text-brand-600 rounded-lg hover:bg-brand-100 transition-colors" type="button"><Pencil size={16} /></button>
+                          )}
+                          <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
+                        </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div><div className="text-xs text-muted">Số lượng</div><div className="font-semibold text-ink">{formatNumber(tx.quantity)}</div></div>
-                  <div><div className="text-xs text-muted">Đơn giá nhập</div><div className="font-medium text-ink">{tx.importPrice != null ? formatMoney(tx.importPrice) : "-"}</div></div>
-                        <div><div className="text-xs text-muted">Nguồn</div><div className="text-ink">{tx.source === "ORDER" ? "Đơn hàng" : tx.source === "ORDER_CANCEL" ? "Hoàn kho" : tx.source === "MANUAL" ? "Thủ công" : "Khác"}</div></div>
-                        <div><div className="text-xs text-muted">File hóa đơn</div><div className="text-brand-600 break-words">{tx.invoiceFile || "-"}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Số lượng</div><div className="min-w-0 break-words font-semibold leading-5 text-ink">{formatNumber(tx.quantity)}</div></div>
+                        <div className="flex min-w-0 items-baseline gap-2"><div className="shrink-0 text-xs leading-5 text-muted">Đơn giá nhập</div><div className="min-w-0 break-words font-medium leading-5 text-ink">{tx.importPrice != null ? formatMoney(tx.importPrice) : "-"}</div></div>
                       </div>
                       <div className="text-sm">
                         <div className="text-xs text-muted">Ghi chú</div>
                         <div className="text-ink break-words">{tx.note || "-"}</div>
-                      </div>
-                      <div className="flex min-w-[72px] justify-end gap-2">
-                        {canEditImportTransaction(tx) && (
-                          <button aria-label="Chỉnh sửa lô nhập kho" onClick={() => openEditTransaction(tx)} className="p-2 bg-brand-50 text-brand-600 rounded-lg hover:bg-brand-100 transition-colors" type="button"><Pencil size={16} /></button>
-                        )}
-                        <button aria-label="Xóa giao dịch kho" onClick={() => void removeTransaction(tx.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"><Trash2 size={16} /></button>
                       </div>
                     </div>
                   ))}
@@ -1037,15 +1072,11 @@ export function InventoryPage() {
               <table className="w-full text-sm">
                 <thead className="bg-canvas border-b border-divider">
                   <tr>
-                    <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">ID</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Sản phẩm</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Phân loại</th>
+                    <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Nguồn</th>
                     <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Đơn giá nhập</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Số lượng</th>
-                    <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Loại</th>
-                    <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Nguồn</th>
-                    <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Ngày</th>
-                    <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">File hóa đơn</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Ghi chú</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Thao tác</th>
                   </tr>
@@ -1053,19 +1084,17 @@ export function InventoryPage() {
                 <tbody className="divide-y divide-divider">
                   {transactions.map((tx) => (
                     <tr key={tx.id} className="hover:bg-canvas transition-colors">
-                      <td className="px-6 py-4 font-medium text-ink">{tx.id}</td>
-                      <td className="px-6 py-4 font-medium text-ink">{tx.productName}</td>
-                      <td className="px-6 py-4 text-muted">{tx.variantName || "-"}</td>
+                      <td className="px-6 py-4">
+                        <div className="font-medium text-ink break-words">{tx.productName}</div>
+                        <div className="mt-1 inline-flex items-baseline gap-2">
+                          <div className="whitespace-nowrap text-xs font-semibold text-muted">#{tx.id} · {formatDate(tx.transactionDate)}</div>
+                          <InventoryTypeBadge type={tx.type} />
+                        </div>
+                      </td>
+                      <td className="px-6 py-4"><InventoryVariantBadge variantName={tx.variantName} /></td>
+                      <td className="px-6 py-4"><InventorySourceBadge source={tx.source} /></td>
                       <td className="px-6 py-4 text-right text-muted">{tx.importPrice != null ? formatMoney(tx.importPrice) : "-"}</td>
                       <td className="px-6 py-4 text-center font-semibold">{formatNumber(tx.quantity)}</td>
-                      <td className="px-6 py-4 text-center">
-                        <span className={`px-2 py-0.5 rounded text-xs font-semibold ${tx.type === "IMPORT" ? "bg-green-50 text-green-700" : "bg-orange-50 text-orange-700"}`}>
-                          {tx.type === "IMPORT" ? "Nhập" : "Xuất"}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-muted">{tx.source === "ORDER" ? "Đơn hàng" : tx.source === "ORDER_CANCEL" ? "Hoàn kho" : tx.source === "MANUAL" ? "Thủ công" : "Khác"}</td>
-                      <td className="px-6 py-4 text-muted whitespace-nowrap">{formatDate(tx.transactionDate)}</td>
-                      <TruncatedText as="td" className="px-6 py-4 text-brand-600 max-w-[150px]" tooltip={tx.invoiceFile || undefined}>{tx.invoiceFile || "-"}</TruncatedText>
                       <TruncatedText as="td" className="px-6 py-4 text-muted max-w-[200px]" tooltip={tx.note || undefined}>{tx.note || "-"}</TruncatedText>
                       <td className="w-[112px] px-6 py-4 text-center">
                         <div className="flex min-w-[72px] justify-end gap-2">
