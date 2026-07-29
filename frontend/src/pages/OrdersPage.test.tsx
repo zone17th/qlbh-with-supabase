@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -39,6 +39,20 @@ vi.mock("../services/shippingService", () => ({
   shippingService: shippingMocks,
 }));
 
+vi.mock("../components/DatePicker", () => ({
+  DatePicker: ({ value, onChange, placeholder = "dd/mm/yyyy", max, min }: { value: string; onChange: (value: string) => void; placeholder?: string; max?: string; min?: string }) => (
+    <input
+      aria-label={placeholder}
+      data-testid="shared-date-picker"
+      max={max}
+      min={min}
+      placeholder={placeholder}
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  ),
+}));
+
 import { OrdersPage } from "./OrdersPage";
 
 afterEach(() => {
@@ -62,8 +76,56 @@ describe("OrdersPage", () => {
     const resetButton = screen.getByRole("button", { name: "Làm mới bộ lọc đơn hàng" });
 
     expect(searchButton).toHaveClass("whitespace-nowrap");
+    expect(searchButton).toHaveClass("lg:shrink-0");
+    expect(searchButton.closest(".grid")).toHaveClass("lg:w-max");
     expect(resetButton).toHaveClass("w-12");
+    expect(resetButton).toHaveClass("lg:shrink-0");
     expect(within(resetButton).getByText("Làm mới")).toHaveClass("hidden", "sm:inline");
+  });
+
+  it("filters orders by sale date range with the shared date picker", async () => {
+    const user = userEvent.setup();
+    mockOrdersPageData();
+
+    render(<OrdersPage />);
+
+    const datePickers = screen.getAllByTestId("shared-date-picker");
+    expect(datePickers).toHaveLength(2);
+
+    fireEvent.change(datePickers[0], { target: { value: "2026-07-01" } });
+    expect(datePickers[1]).toHaveValue("2026-07-01");
+    expect(datePickers[1]).toHaveAttribute("min", "2026-07-01");
+
+    fireEvent.change(datePickers[1], { target: { value: "2026-07-31" } });
+    expect(datePickers[0]).toHaveAttribute("max", "2026-07-31");
+    await user.click(screen.getByRole("button", { name: "Tìm kiếm đơn hàng" }));
+
+    await waitFor(() => {
+      expect(orderMocks.list).toHaveBeenLastCalledWith(expect.objectContaining({
+        saleDateFrom: "2026-07-01",
+        saleDateTo: "2026-07-31",
+      }));
+    });
+
+    await user.click(screen.getByRole("button", { name: "Làm mới bộ lọc đơn hàng" }));
+
+    await waitFor(() => {
+      expect(orderMocks.list).toHaveBeenLastCalledWith(expect.objectContaining({
+        saleDateFrom: undefined,
+        saleDateTo: undefined,
+      }));
+    });
+
+    expect(datePickers[0]).toHaveValue("");
+    expect(datePickers[1]).toHaveValue("");
+
+    fireEvent.change(datePickers[1], { target: { value: "2026-08-15" } });
+    expect(datePickers[0]).toHaveValue("2026-08-15");
+    expect(datePickers[0]).toHaveAttribute("max", "2026-08-15");
+
+    fireEvent.change(datePickers[0], { target: { value: "2026-08-20" } });
+    expect(datePickers[1]).toHaveValue("2026-08-20");
+    expect(datePickers[1]).toHaveAttribute("min", "2026-08-20");
   });
 
   it("uses a fixed desktop create width and a mobile create FAB", async () => {

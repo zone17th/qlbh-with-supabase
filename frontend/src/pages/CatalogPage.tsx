@@ -5,6 +5,7 @@ import { DataState } from "../components/DataState";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
+import { SearchableMultiSelect } from "../components/SearchableMultiSelect";
 import { SearchableSelect } from "../components/SearchableSelect";
 import { catalogService } from "../services/catalogService";
 import type { Product, ProductCategory } from "../types/models";
@@ -38,7 +39,7 @@ export function CatalogPage() {
   const [productForm, setProductForm] = useState<ProductForm>(emptyProduct);
   const [categoryForm, setCategoryForm] = useState<CategoryForm>(emptyCategory);
   const [keyword, setKeyword] = useState("");
-  const [filterCategoryId, setFilterCategoryId] = useState(0);
+  const [filterCategoryIds, setFilterCategoryIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(false); // For forms
   const [productLoading, setProductLoading] = useState(false);
   const [categoryLoading, setCategoryLoading] = useState(false);
@@ -92,7 +93,7 @@ export function CatalogPage() {
         page: reset ? 0 : productPage,
         size: productPageSize,
         name: reset ? "" : keyword,
-        categoryId: reset ? undefined : (filterCategoryId || undefined)
+        categoryIds: reset || filterCategoryIds.length === 0 ? undefined : filterCategoryIds.join(","),
       });
       setProducts(result.items);
       setProductTotalElements(result.totalElements);
@@ -485,13 +486,13 @@ export function CatalogPage() {
                       </div>
                       <div className="flex flex-col">
                         <label className="text-sm font-medium text-ink/80 mb-2">Danh mục</label>
-                        <SearchableSelect
-                          clearLabel="Tất cả danh mục"
+                        <SearchableMultiSelect
+                          clearAllLabel="Xóa tất cả danh mục"
                           label="Danh mục"
-                          onChange={(value) => setFilterCategoryId(value ?? 0)}
+                          onChange={setFilterCategoryIds}
                           options={categoryOptions.map((cat) => ({ value: cat.id, label: cat.name }))}
                           placeholder="Tất cả danh mục"
-                          value={filterCategoryId || null}
+                          values={filterCategoryIds}
                         />
                       </div>
                     </div>
@@ -506,7 +507,7 @@ export function CatalogPage() {
                       <button
                         aria-label="Làm mới bộ lọc sản phẩm"
                         title="Làm mới"
-                        onClick={() => { setKeyword(""); setFilterCategoryId(0); if (productPage === 0) void loadProducts(true); else setProductPage(0); }}
+                        onClick={() => { setKeyword(""); setFilterCategoryIds([]); if (productPage === 0) void loadProducts(true); else setProductPage(0); }}
                         className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all sm:w-auto sm:px-5"
                       >
                         <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>

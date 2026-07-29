@@ -15,7 +15,7 @@ export const catalogService = {
   deleteCategory(id: number) {
     return api.delete<null>(`/product-categories/${id}`);
   },
-  products(params: PageParams & { name?: string; categoryId?: number } = {}) {
+  products(params: PageParams & { name?: string; categoryId?: number; categoryIds?: string } = {}) {
     return api.get<PageResult<Product>>("/products", params);
   },
   getProduct(id: number) {

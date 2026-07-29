@@ -152,6 +152,32 @@ export function parsePositiveId(value: string | undefined): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+export function parsePositiveIds(value: string | null | undefined): number[] {
+  if (!value?.trim()) return [];
+
+  const ids = new Set<number>();
+  for (const part of value.split(",")) {
+    const normalized = part.trim();
+    if (!/^\d+$/.test(normalized)) continue;
+
+    const parsed = Number.parseInt(normalized, 10);
+    if (parsed > 0) ids.add(parsed);
+  }
+  return [...ids];
+}
+
+export function parsePositiveIdParams(
+  query: URLSearchParams,
+  pluralKey: string,
+  singularKey: string,
+): number[] {
+  const ids = parsePositiveIds(query.get(pluralKey));
+  if (ids.length > 0) return ids;
+
+  const singularId = parsePositiveId(query.get(singularKey) ?? undefined);
+  return singularId === null ? [] : [singularId];
+}
+
 export function isIsoDate(value: string | null | undefined): value is string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const time = Date.parse(`${value}T00:00:00Z`);

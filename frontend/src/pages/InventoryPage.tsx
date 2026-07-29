@@ -6,6 +6,7 @@ import { DatePicker } from "../components/DatePicker";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
+import { SearchableMultiSelect } from "../components/SearchableMultiSelect";
 import { SearchableSelect } from "../components/SearchableSelect";
 import { TruncatedText } from "../components/TruncatedText";
 import { ApiError } from "../services/api";
@@ -72,14 +73,14 @@ export function InventoryPage() {
   const [totalPages, setTotalPages] = useState(0);
 
   // Summary Filters
-  const [sumProductId, setSumProductId] = useState<number | "">("");
+  const [sumProductIds, setSumProductIds] = useState<number[]>([]);
   const [sumVariantName, setSumVariantName] = useState("");
   const [sumHasStock, setSumHasStock] = useState(false);
   const [sumHasAvailable, setSumHasAvailable] = useState(false);
 
   // Transaction Filters
   const [txType, setTxType] = useState("");
-  const [txProductId, setTxProductId] = useState<number | "">("");
+  const [txProductIds, setTxProductIds] = useState<number[]>([]);
   const [txVariantName, setTxVariantName] = useState("");
   const [txDateFrom, setTxDateFrom] = useState("");
   const [txDateTo, setTxDateTo] = useState("");
@@ -159,7 +160,7 @@ export function InventoryPage() {
       const result = await inventoryService.summary({
         page: reset ? 0 : summaryPage,
         size: summaryPageSize,
-        productId: reset ? undefined : (sumProductId ? Number(sumProductId) : undefined),
+        productIds: reset || sumProductIds.length === 0 ? undefined : sumProductIds.join(","),
         variantName: reset ? undefined : sumVariantName || undefined,
         hasRemainingStock: reset ? undefined : sumHasStock || undefined,
         hasAvailable: reset ? undefined : sumHasAvailable || undefined,
@@ -181,7 +182,7 @@ export function InventoryPage() {
         page: reset ? 0 : page,
         size: transactionPageSize,
         type: reset ? undefined : txType || undefined,
-        productId: reset ? undefined : (txProductId ? Number(txProductId) : undefined),
+        productIds: reset || txProductIds.length === 0 ? undefined : txProductIds.join(","),
         variantName: reset ? undefined : txVariantName || undefined,
         dateFrom: reset ? undefined : txDateFrom || undefined,
         dateTo: reset ? undefined : txDateTo || undefined,
@@ -295,7 +296,7 @@ export function InventoryPage() {
   }
 
   function handleResetSummary() {
-    setSumProductId("");
+    setSumProductIds([]);
     setSumVariantName("");
     setSumHasStock(false);
     setSumHasAvailable(false);
@@ -316,7 +317,7 @@ export function InventoryPage() {
 
   function handleResetTx() {
     setTxType("");
-    setTxProductId("");
+    setTxProductIds([]);
     setTxVariantName("");
     setTxDateFrom("");
     setTxDateTo("");
@@ -831,13 +832,13 @@ export function InventoryPage() {
         <div className="p-4 bg-canvas/60 border-b border-divider grid grid-cols-1 gap-4 md:flex md:flex-wrap md:items-end">
           <div className="flex flex-col flex-1 min-w-[200px]">
             <label className="text-sm font-semibold text-muted mb-1">Sản phẩm</label>
-            <SearchableSelect
-              clearLabel="Tất cả sản phẩm"
+            <SearchableMultiSelect
+              clearAllLabel="Xóa tất cả sản phẩm"
               label="Sản phẩm"
-              onChange={(value) => setSumProductId(value ?? "")}
+              onChange={setSumProductIds}
               options={products.map((p) => ({ value: p.id, label: p.name }))}
               placeholder="Tất cả sản phẩm"
-              value={sumProductId || null}
+              values={sumProductIds}
             />
           </div>
           {/* <div className="flex flex-col flex-1 min-w-[200px]">
@@ -960,13 +961,13 @@ export function InventoryPage() {
           </div>
           <div className="flex flex-col flex-1 min-w-[150px]">
             <label className="text-sm font-semibold text-muted mb-1">Sản phẩm</label>
-            <SearchableSelect
-              clearLabel="Tất cả sản phẩm"
+            <SearchableMultiSelect
+              clearAllLabel="Xóa tất cả sản phẩm"
               label="Sản phẩm"
-              onChange={(value) => setTxProductId(value ?? "")}
+              onChange={setTxProductIds}
               options={products.map((p) => ({ value: p.id, label: p.name }))}
               placeholder="Tất cả sản phẩm"
-              value={txProductId || null}
+              values={txProductIds}
             />
           </div>
           {/* <div className="flex flex-col flex-1 min-w-[150px]">

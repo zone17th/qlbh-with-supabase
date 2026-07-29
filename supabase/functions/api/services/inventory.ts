@@ -11,6 +11,7 @@ import {
   notFound,
   paged,
   pageParam,
+  parsePositiveIdParams,
   sizeParam,
   todayIsoDate,
   trimOrNull,
@@ -137,7 +138,7 @@ export async function listTransactions(query: URLSearchParams) {
   const keyword = trimOrNull(query.get("keyword"));
   const rawType = trimOrNull(query.get("type"));
   const type = rawType === "IMPORT" || rawType === "EXPORT" ? rawType : null;
-  const productId = Number(query.get("productId") ?? "0");
+  const productIds = new Set(parsePositiveIdParams(query, "productIds", "productId"));
   const variantName = trimOrNull(query.get("variantName"));
   const dateFrom = isIsoDate(query.get("dateFrom")) ? query.get("dateFrom") : null;
   const dateTo = isIsoDate(query.get("dateTo")) ? query.get("dateTo") : null;
@@ -152,8 +153,8 @@ export async function listTransactions(query: URLSearchParams) {
       if (!matched) return false;
     }
     if (type && row.transaction_type !== type) return false;
-    if (Number.isFinite(productId) && productId > 0) {
-      if (Number(row.product_id) !== productId) return false;
+    if (productIds.size > 0 && !productIds.has(Number(row.product_id))) {
+      return false;
     }
     if (variantName && !equalsIgnoreCase(row.variant_name, variantName)) {
       return false;
@@ -201,7 +202,7 @@ async function pendingQuantitiesByKey() {
 export async function getInventorySummary(query: URLSearchParams) {
   const normalized = normalizeInMemoryPage(pageParam(query), sizeParam(query));
   const keyword = trimOrNull(query.get("keyword"));
-  const productId = Number(query.get("productId") ?? "0");
+  const productIds = new Set(parsePositiveIdParams(query, "productIds", "productId"));
   const variantName = trimOrNull(query.get("variantName"));
   const hasRemainingStock = query.get("hasRemainingStock") === "true";
   const hasAvailable = query.get("hasAvailable") === "true";
@@ -253,7 +254,7 @@ export async function getInventorySummary(query: URLSearchParams) {
         includesIgnoreCase(summary.variantName, keyword);
       if (!matched) return false;
     }
-    if (Number.isFinite(productId) && productId > 0 && Number(summary.productId) !== productId) {
+    if (productIds.size > 0 && !productIds.has(Number(summary.productId))) {
       return false;
     }
     if (variantName && !equalsIgnoreCase(summary.variantName, variantName)) return false;

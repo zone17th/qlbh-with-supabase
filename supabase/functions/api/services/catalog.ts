@@ -8,6 +8,7 @@ import {
   notFound,
   paged,
   pageParam,
+  parsePositiveIdParams,
   sizeParam,
   trimOrNull,
 } from "../http.ts";
@@ -163,7 +164,7 @@ export async function listProducts(query: URLSearchParams) {
   const size = sizeParam(query);
   const keyword = trimOrNull(query.get("keyword"));
   const name = trimOrNull(query.get("name"));
-  const categoryId = Number(query.get("categoryId") ?? "0");
+  const categoryIds = new Set(parsePositiveIdParams(query, "categoryIds", "categoryId"));
 
   const rows = await unwrap<any[]>(
     db
@@ -176,8 +177,8 @@ export async function listProducts(query: URLSearchParams) {
   const filtered = rows.filter((row) => {
     if (keyword && !includesIgnoreCase(row.name, keyword)) return false;
     if (name && !includesIgnoreCase(row.name, name)) return false;
-    if (Number.isFinite(categoryId) && categoryId > 0) {
-      if (Number(row.category_id) !== categoryId) return false;
+    if (categoryIds.size > 0 && !categoryIds.has(Number(row.category_id))) {
+      return false;
     }
     return true;
   });

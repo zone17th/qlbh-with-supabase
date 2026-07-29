@@ -162,6 +162,8 @@ export function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "">("");
   const [orderTypeFilter, setOrderTypeFilter] = useState<"" | "ONLINE" | "IN_STORE">("");
   const [customerName, setCustomerName] = useState("");
+  const [saleDateFrom, setSaleDateFrom] = useState("");
+  const [saleDateTo, setSaleDateTo] = useState("");
   const [lotOptions, setLotOptions] = useState<Record<number, InventoryImportOption[]>>({});
   const [shippingOrder, setShippingOrder] = useState<Order | null>(null);
   const [shippingForm, setShippingForm] = useState({
@@ -181,17 +183,19 @@ export function OrdersPage() {
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
-  async function load() {
+  async function load(reset = false) {
     setLoading(true);
     setError(null);
     try {
       const [orderRes, productRes, providerRes] = await Promise.all([
         orderService.list({
-          page,
+          page: reset ? 0 : page,
           size: pageSize,
-          customerName: customerName || undefined,
-          status: statusFilter || undefined,
-          orderType: orderTypeFilter || undefined,
+          customerName: reset ? undefined : customerName || undefined,
+          status: reset ? undefined : statusFilter || undefined,
+          orderType: reset ? undefined : orderTypeFilter || undefined,
+          saleDateFrom: reset ? undefined : saleDateFrom || undefined,
+          saleDateTo: reset ? undefined : saleDateTo || undefined,
         }),
         catalogService.products({ page: 0, size: 5000 }),
         shippingService.list({ page: 0, size: 100 }),
@@ -215,6 +219,31 @@ export function OrdersPage() {
   function handlePageSizeChange(size: number) {
     setPageSize(size);
     setPage(0);
+  }
+
+  function handleSaleDateFromChange(value: string) {
+    setSaleDateFrom(value);
+    if (value && (!saleDateTo || saleDateTo < value)) setSaleDateTo(value);
+  }
+
+  function handleSaleDateToChange(value: string) {
+    setSaleDateTo(value);
+    if (value && (!saleDateFrom || saleDateFrom > value)) setSaleDateFrom(value);
+  }
+
+  function handleSearchOrders() {
+    if (page === 0) void load();
+    else setPage(0);
+  }
+
+  function handleResetOrders() {
+    setCustomerName("");
+    setOrderTypeFilter("");
+    setStatusFilter("");
+    setSaleDateFrom("");
+    setSaleDateTo("");
+    if (page === 0) void load(true);
+    else setPage(0);
   }
 
   useEffect(() => {
@@ -461,10 +490,10 @@ export function OrdersPage() {
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-soft-md p-5 border border-divider">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_max-content] gap-4 mb-4">
           <div className="flex flex-col">
             <label className="text-sm font-medium text-ink/80 mb-1">Tên khách hàng</label>
-            <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void load()} placeholder="Tìm kiếm tên khách hàng..." className="px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
+            <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSearchOrders()} placeholder="Tìm kiếm tên khách hàng..." className="px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
           </div>
           <div className="flex flex-col">
             <label className="text-sm font-medium text-ink/80 mb-1">Loại đơn hàng</label>
@@ -481,15 +510,23 @@ export function OrdersPage() {
               {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 lg:flex lg:items-end">
-            <button aria-label="Tìm kiếm đơn hàng" onClick={() => void load()} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
+          <div className="flex flex-col">
+            <label className="text-sm font-medium text-ink/80 mb-1">Từ ngày lên đơn</label>
+            <DatePicker max={saleDateTo || undefined} value={saleDateFrom} onChange={handleSaleDateFromChange} />
+          </div>
+          <div className="flex flex-col">
+            <label className="text-sm font-medium text-ink/80 mb-1">Đến ngày lên đơn</label>
+            <DatePicker min={saleDateFrom || undefined} value={saleDateTo} onChange={handleSaleDateToChange} />
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 lg:flex lg:w-max lg:items-end">
+            <button aria-label="Tìm kiếm đơn hàng" onClick={handleSearchOrders} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5 lg:min-w-[112px] lg:shrink-0">
               <Search size={16} /> Tìm kiếm
             </button>
             <button
               aria-label="Làm mới bộ lọc đơn hàng"
               title="Làm mới"
-              onClick={() => { setCustomerName(""); setOrderTypeFilter(""); setStatusFilter(""); if (page === 0) void load(); else setPage(0); }}
-              className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5"
+              onClick={handleResetOrders}
+              className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5 lg:shrink-0"
             >
               <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
             </button>

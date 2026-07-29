@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -29,6 +29,38 @@ describe("CatalogPage", () => {
     catalogMocks.categories.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
     catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
   }
+
+  it("filters products by multiple categories and clears the selection", async () => {
+    const user = userEvent.setup();
+    catalogMocks.categories.mockResolvedValue({
+      items: [
+        { id: 1, name: "Thời trang", description: "" },
+        { id: 2, name: "Phụ kiện", description: "" },
+      ],
+      page: 0,
+      size: 500,
+      totalElements: 2,
+      totalPages: 1,
+    });
+    catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+
+    render(<CatalogPage />);
+
+    await user.click(await screen.findByRole("combobox", { name: "Danh mục" }));
+    await user.click(screen.getByRole("option", { name: "Thời trang" }));
+    await user.click(screen.getByRole("option", { name: "Phụ kiện" }));
+    await user.click(screen.getByRole("button", { name: "Tìm kiếm sản phẩm" }));
+
+    await waitFor(() => {
+      expect(catalogMocks.products).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: "1,2" }));
+    });
+
+    await user.click(screen.getByRole("button", { name: "Làm mới bộ lọc sản phẩm" }));
+    expect(screen.getByRole("combobox", { name: "Danh mục" })).toHaveTextContent("Tất cả danh mục");
+    await waitFor(() => {
+      expect(catalogMocks.products).toHaveBeenLastCalledWith(expect.objectContaining({ categoryIds: undefined }));
+    });
+  });
 
   it("keeps product form inside a modal with compact mobile actions", async () => {
     const user = userEvent.setup();

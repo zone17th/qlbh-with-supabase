@@ -10,6 +10,7 @@ export const inventoryService = {
   transactions(params: PageParams & {
     type?: string;
     productId?: number;
+    productIds?: string;
     variantName?: string;
     dateFrom?: string;
     dateTo?: string;
@@ -18,6 +19,7 @@ export const inventoryService = {
   },
   summary(params: PageParams & {
     productId?: number;
+    productIds?: string;
     variantName?: string;
     hasRemainingStock?: boolean;
     hasAvailable?: boolean;

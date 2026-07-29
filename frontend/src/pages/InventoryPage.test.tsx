@@ -104,6 +104,49 @@ describe("InventoryPage", () => {
     };
   }
 
+  it("filters summary and transaction history by multiple products", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData();
+    catalogMocks.products.mockResolvedValue({
+      items: [
+        { id: 1, name: "Áo thun", categoryId: 1, warrantyMonths: 1, variants: [{ variantName: "Đen" }] },
+        { id: 2, name: "Quần jeans", categoryId: 1, warrantyMonths: 1, variants: [{ variantName: "Xanh" }] },
+      ],
+      page: 0,
+      size: 500,
+      totalElements: 2,
+      totalPages: 1,
+    });
+
+    render(<InventoryPage />);
+
+    await waitFor(() => expect(catalogMocks.products).toHaveBeenCalled());
+    await user.click(screen.getByRole("combobox", { name: "Sản phẩm" }));
+    await user.click(await screen.findByRole("option", { name: "Áo thun" }));
+    await user.click(screen.getByRole("option", { name: "Quần jeans" }));
+    await user.click(screen.getByRole("button", { name: "Tìm kiếm tồn kho" }));
+
+    await waitFor(() => {
+      expect(inventoryMocks.summary).toHaveBeenLastCalledWith(expect.objectContaining({ productIds: "1,2" }));
+    });
+
+    await user.click(screen.getByRole("button", { name: "Làm mới bộ lọc tồn kho" }));
+    expect(screen.getByRole("combobox", { name: "Sản phẩm" })).toHaveTextContent("Tất cả sản phẩm");
+
+    await user.click(screen.getByRole("tab", { name: "Lịch sử giao dịch kho" }));
+    await user.click(screen.getByRole("combobox", { name: "Sản phẩm" }));
+    await user.click(screen.getByRole("option", { name: "Áo thun" }));
+    await user.click(screen.getByRole("option", { name: "Quần jeans" }));
+    await user.click(screen.getByRole("button", { name: "Tìm kiếm giao dịch kho" }));
+
+    await waitFor(() => {
+      expect(inventoryMocks.transactions).toHaveBeenLastCalledWith(expect.objectContaining({ productIds: "1,2" }));
+    });
+
+    await user.click(screen.getByRole("button", { name: "Làm mới bộ lọc giao dịch kho" }));
+    expect(screen.getByRole("combobox", { name: "Sản phẩm" })).toHaveTextContent("Tất cả sản phẩm");
+  });
+
   it("uses paginated inventory summary results", async () => {
     mockInventoryPageData();
 
