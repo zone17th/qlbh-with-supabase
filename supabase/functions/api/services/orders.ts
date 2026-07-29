@@ -128,6 +128,23 @@ async function appendHistory(orderId: number, status: OrderStatus, note: string)
   );
 }
 
+const ORDER_STATUS_HISTORY_LABELS: Record<OrderStatus, string> = {
+  CREATED: "Mới tạo",
+  PACKAGED: "Đã đóng gói",
+  SHIPPING: "Đang giao",
+  SHIPPED: "Đã giao",
+  PAYMENT_PENDING: "Chờ thanh toán",
+  COMPLETED: "Hoàn thành",
+  CANCELLED: "Đã hủy",
+};
+
+export function statusHistoryNote(orderType: OrderType, targetStatus: OrderStatus): string {
+  if (orderType === "IN_STORE" && targetStatus === "COMPLETED") {
+    return "Khách đã thanh toán tại quầy";
+  }
+  return `Cập nhật trạng thái sang ${ORDER_STATUS_HISTORY_LABELS[targetStatus]}`;
+}
+
 function asOrderType(value: unknown): OrderType | null {
   return value === "ONLINE" || value === "IN_STORE" ? value : null;
 }
@@ -252,7 +269,7 @@ async function mapOrderPayload(body: any) {
   const items = [];
   for (const item of body.items) items.push(await mapOrderItem(item));
 
-  const extraCosts = (body.extraCosts ?? [])
+  const extraCosts: Array<{ cost_name: string; amount: string; _amount: bigint }> = (body.extraCosts ?? [])
     .filter((cost: any) => !isBlank(cost?.costName))
     .map((cost: any) => ({
       cost_name: String(cost.costName).trim(),
@@ -297,7 +314,14 @@ async function mapOrderPayload(body: any) {
       projected_profit: toDbMoney(projectedProfit),
     },
     items: items.map(({ _lineTotal, _estimatedCost, ...item }) => item),
-    extraCosts: extraCosts.map(({ _amount, ...cost }: any) => cost),
+    extraCosts: extraCosts.map(({
+      _amount,
+      ...cost
+    }: {
+      _amount: bigint;
+      cost_name: string;
+      amount: string;
+    }) => cost),
   };
 }
 
@@ -524,10 +548,9 @@ export async function updateOrderStatus(id: number, body: any) {
       additional_cost: "0.00",
       actual_profit: order.projected_profit,
     });
-    await appendHistory(id, "COMPLETED", "Khách đã thanh toán tại quầy");
   }
   await unwrap(db.from("sales_orders").update(patch).eq("id", id));
-  await appendHistory(id, targetStatus, `Cập nhật trạng thái sang ${targetStatus}`);
+  await appendHistory(id, targetStatus, statusHistoryNote(order.order_type, targetStatus));
   return orderDto((await loadOrder(id))!);
 }
 

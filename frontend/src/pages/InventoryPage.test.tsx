@@ -202,6 +202,39 @@ describe("InventoryPage", () => {
     expect(within(dataCard).getByRole("button", { name: "Tìm kiếm tồn kho" })).toBeInTheDocument();
   });
 
+  it("anchors transaction actions to the row edge without an empty edit slot", async () => {
+    const user = userEvent.setup();
+    mockInventoryPageData({
+      transactions: [
+        manualImportTransaction({ id: 11 }),
+        manualImportTransaction({ id: 12, type: "EXPORT", source: "ORDER" }),
+      ],
+    });
+
+    render(<InventoryPage />);
+
+    await waitFor(() => expect(inventoryMocks.transactions).toHaveBeenCalled());
+    const tabs = screen.getAllByRole("tab");
+    await user.click(tabs[1]);
+
+    const table = screen.getByRole("table");
+    const rows = within(table).getAllByRole("row").slice(1);
+    const manualRow = rows.find((row) => row.textContent?.includes("11"));
+    const orderRow = rows.find((row) => row.textContent?.includes("12"));
+    if (!manualRow || !orderRow) throw new Error("Transaction rows not found");
+
+    const manualActions = within(manualRow).getAllByRole("cell").at(-1);
+    const orderActions = within(orderRow).getAllByRole("cell").at(-1);
+    if (!manualActions || !orderActions) throw new Error("Transaction action cells not found");
+
+    const manualActionGroup = manualActions.querySelector("div");
+    const orderActionGroup = orderActions.querySelector("div");
+    expect(manualActionGroup).toHaveClass("min-w-[72px]", "justify-end");
+    expect(orderActionGroup).toHaveClass("min-w-[72px]", "justify-end");
+    expect(within(manualActions).getAllByRole("button")).toHaveLength(2);
+    expect(within(orderActions).getAllByRole("button")).toHaveLength(1);
+  });
+
   it("opens the inventory modal directly and updates the title from its tabs", async () => {
     const user = userEvent.setup();
     mockInventoryPageData();

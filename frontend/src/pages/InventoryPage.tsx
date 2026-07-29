@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
+import { DateRangePicker } from "../components/DateRangePicker";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
@@ -974,14 +975,14 @@ export function InventoryPage() {
               <label className="text-sm font-semibold text-muted mb-1">Phân loại</label>
               <input type="text" placeholder="Tất cả phân loại" value={txVariantName} onChange={(e) => setTxVariantName(e.target.value)} className="px-3 py-2 border border-divider rounded-lg text-sm focus:ring-2 focus:ring-brand-400 focus:outline-none bg-white" />
             </div> */}
-          <div className="flex flex-col flex-1 min-w-[150px]">
-            <label className="text-sm font-semibold text-muted mb-1">Từ ngày</label>
-            <DatePicker value={txDateFrom} onChange={(val) => setTxDateFrom(val)} />
-          </div>
-          <div className="flex flex-col flex-1 min-w-[150px]">
-            <label className="text-sm font-semibold text-muted mb-1">Đến ngày</label>
-            <DatePicker value={txDateTo} onChange={(val) => setTxDateTo(val)} />
-          </div>
+          <DateRangePicker
+            className="min-w-[260px] flex-[2]"
+            fromValue={txDateFrom}
+            label="Ngày giao dịch"
+            onFromChange={setTxDateFrom}
+            onToChange={setTxDateTo}
+            toValue={txDateTo}
+          />
           <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-2 w-full sm:w-auto sm:flex">
             <button aria-label="Tìm kiếm giao dịch kho" onClick={handleSearchTx} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5">
               <Search size={16} /> Tìm kiếm
@@ -1023,7 +1024,7 @@ export function InventoryPage() {
                         <div className="text-xs text-muted">Ghi chú</div>
                         <div className="text-ink break-words">{tx.note || "-"}</div>
                       </div>
-                      <div className="flex justify-end gap-2">
+                      <div className="flex min-w-[72px] justify-end gap-2">
                         {canEditImportTransaction(tx) && (
                           <button aria-label="Chỉnh sửa lô nhập kho" onClick={() => openEditTransaction(tx)} className="p-2 bg-brand-50 text-brand-600 rounded-lg hover:bg-brand-100 transition-colors" type="button"><Pencil size={16} /></button>
                         )}
@@ -1066,8 +1067,8 @@ export function InventoryPage() {
                       <td className="px-6 py-4 text-muted whitespace-nowrap">{formatDate(tx.transactionDate)}</td>
                       <TruncatedText as="td" className="px-6 py-4 text-brand-600 max-w-[150px]" tooltip={tx.invoiceFile || undefined}>{tx.invoiceFile || "-"}</TruncatedText>
                       <TruncatedText as="td" className="px-6 py-4 text-muted max-w-[200px]" tooltip={tx.note || undefined}>{tx.note || "-"}</TruncatedText>
-                      <td className="px-6 py-4 text-center">
-                        <div className="flex justify-center gap-2">
+                      <td className="w-[112px] px-6 py-4 text-center">
+                        <div className="flex min-w-[72px] justify-end gap-2">
                           {canEditImportTransaction(tx) && (
                             <button aria-label="Chỉnh sửa lô nhập kho" onClick={() => openEditTransaction(tx)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors" type="button"><Pencil size={16} /></button>
                           )}

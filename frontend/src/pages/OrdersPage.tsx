@@ -1,8 +1,9 @@
-import { X, Trash2, Search, Save, RefreshCw, Plus, Check, Pencil } from "lucide-react";
+import { X, Trash2, Search, Save, RefreshCw, Plus, Check, Pencil, History, Package, Truck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AppModal } from "../components/AppModal";
 import { DataState } from "../components/DataState";
 import { DatePicker } from "../components/DatePicker";
+import { DateRangePicker } from "../components/DateRangePicker";
 import { MobileCreateFab } from "../components/MobileCreateFab";
 import { NumberInput } from "../components/NumberInput";
 import { Pagination } from "../components/Pagination";
@@ -145,6 +146,89 @@ function formatOrderProductsSummary(order: Order): string {
     .join("; ");
 }
 
+function OrderTypeBadge({ orderType }: { orderType: OrderType }) {
+  const colorClass = orderType === "ONLINE"
+    ? "border-sky-100 bg-sky-50 text-sky-700"
+    : "border-amber-100 bg-amber-50 text-amber-700";
+
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 align-middle text-[10px] font-bold leading-none ${colorClass}`}>
+      {ORDER_TYPE_LABELS[orderType]}
+    </span>
+  );
+}
+
+function OrderTransitionIcon({ status }: { status: OrderStatus }) {
+  if (status === "PACKAGED") return <Package aria-hidden="true" size={16} />;
+  if (status === "SHIPPING") return <Truck aria-hidden="true" size={16} />;
+  if (status === "CANCELLED") return <X aria-hidden="true" size={16} />;
+  return <Check aria-hidden="true" size={16} />;
+}
+
+function OrderTransitionButton({ status, onClick }: { status: OrderStatus; onClick: () => void }) {
+  const label = ORDER_STATUS_LABELS[status];
+
+  return (
+    <button
+      aria-label={label}
+      title={label}
+      type="button"
+      onClick={onClick}
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
+        status === "CANCELLED"
+          ? "text-red-600 hover:bg-red-50"
+          : "text-brand-600 hover:bg-brand-50"
+      }`}
+    >
+      <OrderTransitionIcon status={status} />
+    </button>
+  );
+}
+
+function formatHistoryDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function formatHistoryNote(note: string | null, status: OrderStatus): string {
+  if (!note) return `Chuyển trạng thái sang ${ORDER_STATUS_LABELS[status]}`;
+  if (/^Cập nhật trạng thái sang [A-Z_]+$/.test(note)) {
+    return `Cập nhật trạng thái sang ${ORDER_STATUS_LABELS[status]}`;
+  }
+  return note;
+}
+
+function isGenericStatusHistoryNote(note: string | null): boolean {
+  return Boolean(note && /^Cập nhật trạng thái sang [A-Z_]+$/.test(note));
+}
+
+function orderHistoryEntries(order: Order) {
+  const sorted = [...order.shippingHistory].sort((a, b) => {
+    const timeDifference = new Date(b.changedAt).getTime() - new Date(a.changedAt).getTime();
+    return timeDifference || b.id - a.id;
+  });
+
+  return sorted.filter((history, index) => {
+    if (!isGenericStatusHistoryNote(history.note)) return true;
+
+    const changedAt = new Date(history.changedAt).getTime();
+    return !sorted.some((candidate, candidateIndex) =>
+      candidateIndex !== index &&
+      candidate.status === history.status &&
+      !isGenericStatusHistoryNote(candidate.note) &&
+      Math.abs(new Date(candidate.changedAt).getTime() - changedAt) <= 5000
+    );
+  });
+}
+
 export function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -219,16 +303,6 @@ export function OrdersPage() {
   function handlePageSizeChange(size: number) {
     setPageSize(size);
     setPage(0);
-  }
-
-  function handleSaleDateFromChange(value: string) {
-    setSaleDateFrom(value);
-    if (value && (!saleDateTo || saleDateTo < value)) setSaleDateTo(value);
-  }
-
-  function handleSaleDateToChange(value: string) {
-    setSaleDateTo(value);
-    if (value && (!saleDateFrom || saleDateFrom > value)) setSaleDateFrom(value);
   }
 
   function handleSearchOrders() {
@@ -465,6 +539,7 @@ export function OrdersPage() {
         },
       ]
     : [];
+  const orderHistory = detailOrder ? orderHistoryEntries(detailOrder) : [];
 
   return (
     <div className="space-y-6">
@@ -500,7 +575,7 @@ export function OrdersPage() {
             <select value={orderTypeFilter} onChange={(e) => setOrderTypeFilter(e.target.value as "" | "ONLINE" | "IN_STORE")} className="px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400">
               <option value="">Tất cả loại</option>
               <option value="ONLINE">Online</option>
-              <option value="IN_STORE">Tại cửa hàng</option>
+              <option value="IN_STORE">Offline</option>
             </select>
           </div>
           <div className="flex flex-col">
@@ -510,23 +585,23 @@ export function OrdersPage() {
               {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
-          <div className="flex flex-col">
-            <label className="text-sm font-medium text-ink/80 mb-1">Từ ngày lên đơn</label>
-            <DatePicker max={saleDateTo || undefined} value={saleDateFrom} onChange={handleSaleDateFromChange} />
-          </div>
-          <div className="flex flex-col">
-            <label className="text-sm font-medium text-ink/80 mb-1">Đến ngày lên đơn</label>
-            <DatePicker min={saleDateFrom || undefined} value={saleDateTo} onChange={handleSaleDateToChange} />
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 lg:flex lg:w-max lg:items-end">
-            <button aria-label="Tìm kiếm đơn hàng" onClick={handleSearchOrders} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5 lg:min-w-[112px] lg:shrink-0">
+          <DateRangePicker
+            className="lg:col-span-2"
+            fromValue={saleDateFrom}
+            label="Ngày lên đơn"
+            onFromChange={setSaleDateFrom}
+            onToChange={setSaleDateTo}
+            toValue={saleDateTo}
+          />
+          <div className="grid grid-cols-[minmax(0,1fr)_48px] gap-3 sm:flex sm:w-max sm:items-end">
+            <button aria-label="Tìm kiếm đơn hàng" onClick={handleSearchOrders} className="flex min-w-0 items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-all shadow-md shadow-brand-500/20 whitespace-nowrap sm:px-5 sm:min-w-[112px] sm:shrink-0">
               <Search size={16} /> Tìm kiếm
             </button>
             <button
               aria-label="Làm mới bộ lọc đơn hàng"
               title="Làm mới"
               onClick={handleResetOrders}
-              className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5 lg:shrink-0"
+              className="flex w-12 items-center justify-center gap-2 px-0 py-2.5 bg-brand-100/40 text-ink/80 rounded-lg font-bold text-sm hover:bg-brand-100 transition-all whitespace-nowrap sm:w-auto sm:px-5 sm:shrink-0"
             >
               <RefreshCw size={16} /> <span className="hidden sm:inline">Làm mới</span>
             </button>
@@ -552,60 +627,58 @@ export function OrdersPage() {
                 <div key={order.id} data-testid="mobile-order-card" className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <button onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none break-words">
-                        {order.orderCode}
+                      <button aria-label={order.orderCode} onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none break-words">
+                        <span>{order.orderCode}</span>
                       </button>
-                      <div className="text-xs text-muted">{formatDate(order.saleDate)}</div>
-                    </div>
-                    <div data-testid="mobile-order-card-header-actions" className="flex shrink-0 flex-col items-end gap-2">
-                      <StatusBadge status={order.status} />
+                      <div data-testid="order-meta" className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
+                        <span className="text-xs text-muted">{formatDate(order.saleDate)}</span>
+                        <span data-testid="order-badges" className="flex shrink-0 items-center gap-1">
+                          <OrderTypeBadge orderType={order.orderType} />
+                          <StatusBadge status={order.status} compact />
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <div>
                     <div className="font-medium text-ink break-words">{order.customerName}</div>
                     <div className="text-xs text-muted">{order.customerPhone}</div>
                   </div>
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="px-2 py-0.5 bg-brand-100/40 text-ink/80 rounded text-xs font-medium">{ORDER_TYPE_LABELS[order.orderType]}</span>
-                    <div data-testid="mobile-order-card-total-actions" className="flex shrink-0 items-center justify-end gap-2">
-                      <span className="font-bold text-ink">{formatMoney(order.totalAmount)}</span>
-                      <button aria-label="Xóa đơn hàng" onClick={() => void remove(order)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600 transition-colors hover:bg-red-100"><Trash2 size={16} /></button>
+                  <div data-testid="mobile-order-card-total-actions" className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-divider pt-3 text-sm">
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      <div>
+                        <div className="whitespace-nowrap text-[9px] font-bold uppercase leading-3 text-muted">KH thanh toán</div>
+                        <div className="mt-0.5 font-bold text-ink">{formatMoney(order.totalAmount)}</div>
+                      </div>
+                      <div>
+                        <div className="whitespace-nowrap text-[9px] font-bold uppercase leading-3 text-muted">Lợi nhuận</div>
+                        <div className={`mt-0.5 font-bold ${(order.actualProfit ?? order.projectedProfit) >= 0 ? "text-emerald-700" : "text-red-600"}`}>
+                          {formatMoney(order.actualProfit ?? order.projectedProfit)}
+                        </div>
+                      </div>
+                    </div>
+                    <div data-testid="mobile-order-action-rail" className="inline-flex shrink-0 flex-nowrap items-center justify-end gap-0.5 rounded-lg border border-divider bg-canvas/60 p-1 shadow-soft-sm">
+                      {order.status === "CREATED" && (
+                        <button aria-label="Chỉnh sửa đơn hàng" title="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-brand-600 transition-colors hover:bg-brand-50"><Pencil aria-hidden="true" size={16} /></button>
+                      )}
+                      {availableTransitions(order.orderType, order.status).map((status) => (
+                        <OrderTransitionButton key={status} status={status} onClick={() => void changeStatus(order, status)} />
+                      ))}
+                      <button aria-label="Xóa đơn hàng" title="Xóa đơn hàng" onClick={() => void remove(order)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50"><Trash2 aria-hidden="true" size={16} /></button>
                     </div>
                   </div>
-                  {(order.status === "CREATED" || availableTransitions(order.orderType, order.status).length > 0) && (
-                  <div data-testid="mobile-order-card-footer-actions" className="flex flex-wrap justify-end gap-1 pt-2 border-t border-divider">
-                    {order.status === "CREATED" && (
-                      <button aria-label="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors text-xs"><Pencil size={16} /></button>
-                    )}
-                    {availableTransitions(order.orderType, order.status).map((status) => (
-                      <button
-                        key={status}
-                        onClick={() => void changeStatus(order, status)}
-                        className={`px-2 py-1 rounded text-xs font-medium transition-colors ${
-                          status === "CANCELLED"
-                            ? "bg-red-50 text-red-600 hover:bg-red-100"
-                            : "bg-brand-50 text-brand-600 hover:bg-brand-100"
-                        }`}
-                      >
-                        {ORDER_STATUS_LABELS[status]}
-                      </button>
-                    ))}
-                  </div>
-                  )}
                 </div>
               ))}
             </div>
             <div className="hidden md:block overflow-x-auto">
-              <table className="min-w-[1200px] w-full text-sm">
+              <table className="min-w-[1120px] w-full text-sm">
                 <thead className="bg-canvas border-b border-divider">
                   <tr>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Mã đơn</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Khách</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Địa chỉ</th>
                     <th className="px-6 py-3 text-left font-bold text-ink/80 uppercase tracking-wider text-xs">Sản phẩm</th>
-                    <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Loại</th>
-                    <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Trạng thái</th>
-                    <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Tổng</th>
+                    <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs whitespace-nowrap">KH thanh toán</th>
+                    <th className="px-6 py-3 text-right font-bold text-ink/80 uppercase tracking-wider text-xs">Lợi nhuận</th>
                     <th className="px-6 py-3 text-center font-bold text-ink/80 uppercase tracking-wider text-xs">Thao tác</th>
                   </tr>
                 </thead>
@@ -616,10 +689,16 @@ export function OrdersPage() {
                     return (
                     <tr key={order.id} className="hover:bg-canvas transition-colors">
                       <td className="px-6 py-4">
-                        <button onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none">
-                          {order.orderCode}
+                        <button aria-label={order.orderCode} onClick={() => edit(order, true)} className="text-left font-bold text-brand-600 hover:text-brand-800 hover:underline transition-colors focus:outline-none">
+                          <span>{order.orderCode}</span>
                         </button>
-                        <div className="text-xs text-muted">{formatDate(order.saleDate)}</div>
+                        <div data-testid="order-meta" className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
+                          <span className="text-xs text-muted">{formatDate(order.saleDate)}</span>
+                          <span data-testid="order-badges" className="flex shrink-0 items-center gap-1">
+                            <OrderTypeBadge orderType={order.orderType} />
+                            <StatusBadge status={order.status} compact />
+                          </span>
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="font-medium text-ink">{order.customerName}</div>
@@ -645,30 +724,22 @@ export function OrdersPage() {
                           {productSummary}
                         </TruncatedText>
                       </td>
-                      <td className="px-6 py-4 text-center">
-                        <span className="px-2 py-0.5 bg-brand-100/40 text-ink/80 rounded text-xs font-medium">{ORDER_TYPE_LABELS[order.orderType]}</span>
-                      </td>
-                      <td className="px-6 py-4 text-center"><StatusBadge status={order.status} /></td>
                       <td className="px-6 py-4 text-right font-semibold">{formatMoney(order.totalAmount)}</td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-wrap justify-center gap-1">
+                      <td
+                        className={`px-6 py-4 text-right font-semibold ${(order.actualProfit ?? order.projectedProfit) >= 0 ? "text-emerald-700" : "text-red-600"}`}
+                        title={order.actualProfit == null ? "Lợi nhuận dự kiến" : "Lợi nhuận thực tế"}
+                      >
+                        {formatMoney(order.actualProfit ?? order.projectedProfit)}
+                      </td>
+                      <td className="w-[136px] px-6 py-4">
+                        <div className="ml-auto inline-flex flex-nowrap items-center justify-end gap-0.5 rounded-lg border border-divider bg-canvas/60 p-1 shadow-soft-sm">
                           {order.status === "CREATED" && (
-                            <button aria-label="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="p-1.5 bg-brand-50 text-brand-600 rounded hover:bg-brand-100 transition-colors text-xs"><Pencil size={16} /></button>
+                            <button aria-label="Chỉnh sửa đơn hàng" title="Chỉnh sửa đơn hàng" onClick={() => edit(order)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-brand-600 transition-colors hover:bg-brand-50"><Pencil aria-hidden="true" size={16} /></button>
                           )}
                           {availableTransitions(order.orderType, order.status).map((status) => (
-                            <button
-                              key={status}
-                              onClick={() => void changeStatus(order, status)}
-                              className={`px-2 py-1 rounded text-xs font-medium transition-colors ${
-                                status === "CANCELLED"
-                                  ? "bg-red-50 text-red-600 hover:bg-red-100"
-                                  : "bg-brand-50 text-brand-600 hover:bg-brand-100"
-                              }`}
-                            >
-                              {ORDER_STATUS_LABELS[status]}
-                            </button>
+                            <OrderTransitionButton key={status} status={status} onClick={() => void changeStatus(order, status)} />
                           ))}
-                          <button aria-label="Xóa đơn hàng" onClick={() => void remove(order)} className="p-1.5 bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors text-xs"><Trash2 size={16} /></button>
+                          <button aria-label="Xóa đơn hàng" title="Xóa đơn hàng" onClick={() => void remove(order)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50"><Trash2 aria-hidden="true" size={16} /></button>
                         </div>
                       </td>
                     </tr>
@@ -1107,6 +1178,43 @@ export function OrdersPage() {
                       <span className="font-semibold text-ink">Số tiền khách cần thanh toán</span>
                       <span className="font-bold text-brand-600">{formatMoney(detailOrder.totalAmount)}</span>
                     </div>
+                  </section>
+                )}
+
+                {isReadOnly && detailOrder && (
+                  <section className="rounded-xl border border-divider bg-white p-5 shadow-soft-sm sm:p-6">
+                    <div className="mb-5 flex items-center gap-2">
+                      <History size={18} className="text-brand-600" />
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-muted">Lịch sử đơn hàng</h3>
+                    </div>
+
+                    {orderHistory.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-divider bg-canvas/30 px-4 py-6 text-center text-sm text-muted">
+                        Chưa có lịch sử thay đổi cho đơn hàng này.
+                      </div>
+                    ) : (
+                      <div>
+                        {orderHistory.map((history, index) => (
+                          <div key={history.id} data-testid="order-history-item" className="relative flex gap-3 sm:gap-4">
+                            <div className="flex w-3 shrink-0 flex-col items-center pt-1.5">
+                              <span className="h-2.5 w-2.5 rounded-full border-2 border-brand-500 bg-white" />
+                              {index < orderHistory.length - 1 && <span className="mt-1 w-px flex-1 bg-divider" />}
+                            </div>
+                            <div className="min-w-0 flex-1 pb-5 last:pb-0">
+                              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <StatusBadge status={history.status} />
+                                <time className="text-xs font-medium text-muted" dateTime={history.changedAt}>
+                                  {formatHistoryDateTime(history.changedAt)}
+                                </time>
+                              </div>
+                              <p className="mt-2 text-sm leading-6 text-ink/80">
+                                {formatHistoryNote(history.note, history.status)}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </section>
                 )}
               </fieldset>

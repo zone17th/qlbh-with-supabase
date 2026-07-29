@@ -12,7 +12,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 
 export const ORDER_TYPE_LABELS: Record<OrderType, string> = {
   ONLINE: "Online",
-  IN_STORE: "Tại cửa hàng",
+  IN_STORE: "Offline",
 };
 
 export function availableTransitions(orderType: OrderType, status: OrderStatus): OrderStatus[] {

@@ -76,11 +76,58 @@ describe("OrdersPage", () => {
     const resetButton = screen.getByRole("button", { name: "Làm mới bộ lọc đơn hàng" });
 
     expect(searchButton).toHaveClass("whitespace-nowrap");
-    expect(searchButton).toHaveClass("lg:shrink-0");
-    expect(searchButton.closest(".grid")).toHaveClass("lg:w-max");
+    expect(searchButton).toHaveClass("sm:shrink-0");
+    expect(searchButton.closest(".grid")).toHaveClass("sm:w-max");
     expect(resetButton).toHaveClass("w-12");
-    expect(resetButton).toHaveClass("lg:shrink-0");
+    expect(resetButton).toHaveClass("sm:shrink-0");
     expect(within(resetButton).getByText("Làm mới")).toHaveClass("hidden", "sm:inline");
+  });
+
+  it("uses icon-only order actions with descriptive tooltips", async () => {
+    mockOrdersPageData();
+    orderMocks.list.mockResolvedValue({
+      items: [{
+        id: 21,
+        orderCode: "ORD-ACTIONS",
+        customerName: "Minh Truong",
+        customerAddress: "Ha Noi",
+        customerPhone: "0900000000",
+        orderDate: "2026-07-23",
+        saleDate: "2026-07-23",
+        status: "CREATED",
+        orderType: "ONLINE",
+        note: null,
+        subTotal: 200000,
+        discountAmount: 0,
+        extraCostTotal: 0,
+        shippingFee: 0,
+        totalAmount: 200000,
+        estimatedCostTotal: 100000,
+        projectedProfit: 100000,
+        items: [],
+        extraCosts: [],
+        shippingHistory: [],
+      }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+
+    render(<OrdersPage />);
+
+    const orderButton = (await screen.findAllByRole("button", { name: "ORD-ACTIONS" }))
+      .find((button) => button.closest("tr"));
+    const row = orderButton?.closest("tr");
+    if (!row) throw new Error("Order row not found");
+
+    const actionCell = within(row).getAllByRole("cell")[6];
+    const actionButtons = within(actionCell).getAllByRole("button");
+
+    expect(actionButtons).toHaveLength(4);
+    expect(actionButtons.every((button) => button.textContent?.trim() === "")).toBe(true);
+    expect(actionButtons.every((button) => button.title === button.getAttribute("aria-label"))).toBe(true);
+    expect(actionButtons.every((button) => button.title.length > 0)).toBe(true);
   });
 
   it("filters orders by sale date range with the shared date picker", async () => {
@@ -89,8 +136,11 @@ describe("OrdersPage", () => {
 
     render(<OrdersPage />);
 
+    expect(screen.getByRole("group", { name: "Ngày lên đơn" })).toBeInTheDocument();
     const datePickers = screen.getAllByTestId("shared-date-picker");
     expect(datePickers).toHaveLength(2);
+    expect(datePickers[0]).toHaveAttribute("placeholder", "Từ");
+    expect(datePickers[1]).toHaveAttribute("placeholder", "Đến");
 
     fireEvent.change(datePickers[0], { target: { value: "2026-07-01" } });
     expect(datePickers[1]).toHaveValue("2026-07-01");
@@ -213,6 +263,49 @@ describe("OrdersPage", () => {
     expect(numericInputs.every((input) => input.className.includes("text-right"))).toBe(true);
   });
 
+  it("keeps every mobile order action in one non-wrapping rail", async () => {
+    orderMocks.list.mockResolvedValue({
+      items: [{
+        id: 8,
+        orderCode: "ORD-MOBILE-ACTIONS",
+        customerName: "Phuong Le",
+        customerAddress: "Ha Noi",
+        customerPhone: "0900000000",
+        orderDate: "2026-07-21",
+        saleDate: "2026-07-21",
+        status: "PACKAGED",
+        orderType: "ONLINE",
+        note: null,
+        subTotal: 200000,
+        discountAmount: 0,
+        extraCostTotal: 0,
+        shippingFee: 0,
+        totalAmount: 200000,
+        estimatedCostTotal: 100000,
+        projectedProfit: 100000,
+        items: [],
+        extraCosts: [],
+        shippingHistory: [],
+      }],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 5000, totalElements: 0, totalPages: 0 });
+    shippingMocks.list.mockResolvedValue({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
+
+    render(<OrdersPage />);
+
+    const card = await screen.findByTestId("mobile-order-card");
+    const totalActions = within(card).getByTestId("mobile-order-card-total-actions");
+    const actionRail = within(totalActions).getByTestId("mobile-order-action-rail");
+
+    expect(actionRail).toHaveClass("flex-nowrap");
+    expect(within(actionRail).getAllByRole("button")).toHaveLength(3);
+    expect(within(card).queryByTestId("mobile-order-card-footer-actions")).not.toBeInTheDocument();
+  });
+
   it("keeps the mobile delete action beside the matching order total", async () => {
     orderMocks.list.mockResolvedValue({
       items: [
@@ -250,10 +343,11 @@ describe("OrdersPage", () => {
     render(<OrdersPage />);
 
     const card = await screen.findByTestId("mobile-order-card");
-    const headerActions = within(card).getByTestId("mobile-order-card-header-actions");
     const totalActions = within(card).getByTestId("mobile-order-card-total-actions");
+    const badgeGroup = within(card).getByTestId("order-badges");
 
-    expect(within(headerActions).queryByRole("button", { name: "Xóa đơn hàng" })).not.toBeInTheDocument();
+    expect(within(badgeGroup).getByText("Hoàn thành")).toBeInTheDocument();
+    expect(within(card).queryByTestId("mobile-order-card-header-actions")).not.toBeInTheDocument();
     expect(within(totalActions).getByText(/200\.000/)).toBeInTheDocument();
     expect(within(totalActions).getByRole("button", { name: "Xóa đơn hàng" })).toBeInTheDocument();
     expect(within(card).queryByTestId("mobile-order-card-footer-actions")).not.toBeInTheDocument();
@@ -273,7 +367,7 @@ describe("OrdersPage", () => {
           orderDate: "2026-07-23",
           saleDate: "2026-07-23",
           status: "CREATED",
-          orderType: "ONLINE",
+          orderType: "IN_STORE",
           note: null,
           subTotal: 200000,
           discountAmount: 0,
@@ -330,9 +424,23 @@ describe("OrdersPage", () => {
 
     const addressCell = await screen.findByText(address);
     const productCell = screen.getByText(productSummary);
+    const row = addressCell.closest("tr");
+    if (!row) throw new Error("Order row not found");
+    const cells = within(row).getAllByRole("cell");
     const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
 
-    expect(headers).toEqual(["Mã đơn", "Khách", "Địa chỉ", "Sản phẩm", "Loại", "Trạng thái", "Tổng", "Thao tác"]);
+    expect(headers).toEqual(["Mã đơn", "Khách", "Địa chỉ", "Sản phẩm", "KH thanh toán", "Lợi nhuận", "Thao tác"]);
+    const orderTypeBadge = within(cells[0]).getByText("Offline");
+    const statusBadge = within(cells[0]).getByText("Mới tạo");
+    const badgeGroup = within(cells[0]).getByTestId("order-badges");
+    const orderMeta = within(cells[0]).getByTestId("order-meta");
+    expect(orderTypeBadge).toBeInTheDocument();
+    expect(orderTypeBadge.closest("button")).toBeNull();
+    expect(statusBadge.closest("button")).toBeNull();
+    expect(orderMeta).toHaveTextContent("23-07-2026");
+    expect(orderMeta).toContainElement(badgeGroup);
+    expect(within(cells[4]).getByText(/200\.000/)).toBeInTheDocument();
+    expect(within(cells[5]).getByText(/100\.000/)).toBeInTheDocument();
     expect(addressCell).toHaveClass("line-clamp-2");
     expect(addressCell).not.toHaveClass("truncate");
     expect(addressCell).toHaveAttribute("title", address);
@@ -542,5 +650,81 @@ describe("OrdersPage", () => {
     expect(within(dialog).getAllByText(/300\.000/).length).toBeGreaterThanOrEqual(1);
     expect(within(dialog).getByText(/248\.000/)).toBeInTheDocument();
     expect(within(dialog).getAllByText(/950\.000/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("shows the newest order history entry first in order detail", async () => {
+    const user = userEvent.setup();
+    orderMocks.list.mockResolvedValue({
+      items: [
+        {
+          id: 41,
+          orderCode: "ORD-HISTORY",
+          customerName: "Minh Truong",
+          customerAddress: "Ha Noi",
+          customerPhone: "0900000000",
+          orderDate: "2026-07-30",
+          saleDate: "2026-07-30",
+          status: "SHIPPING",
+          orderType: "ONLINE",
+          note: null,
+          subTotal: 500000,
+          discountAmount: 0,
+          extraCostTotal: 0,
+          shippingFee: 30000,
+          totalAmount: 530000,
+          estimatedCostTotal: 300000,
+          projectedProfit: 200000,
+          items: [],
+          extraCosts: [],
+          shippingHistory: [
+            {
+              id: 1,
+              status: "CREATED",
+              changedAt: "2026-07-30T01:00:00.000Z",
+              note: "Tạo đơn hàng",
+            },
+            {
+              id: 2,
+              status: "PACKAGED",
+              changedAt: "2026-07-30T02:00:00.000Z",
+              note: "Đã đóng gói",
+            },
+            {
+              id: 3,
+              status: "SHIPPING",
+              changedAt: "2026-07-30T03:00:00.000Z",
+              note: "Cập nhật trạng thái sang SHIPPING",
+            },
+            {
+              id: 4,
+              status: "SHIPPING",
+              changedAt: "2026-07-30T03:00:01.000Z",
+              note: "Bắt đầu giao hàng",
+            },
+          ],
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    catalogMocks.products.mockResolvedValue({ items: [], page: 0, size: 5000, totalElements: 0, totalPages: 0 });
+    shippingMocks.list.mockResolvedValue({ items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
+
+    render(<OrdersPage />);
+
+    const orderButtons = await screen.findAllByRole("button", { name: "ORD-HISTORY" });
+    await user.click(orderButtons[0]);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Lịch sử đơn hàng")).toBeInTheDocument();
+
+    const historyItems = within(dialog).getAllByTestId("order-history-item");
+    expect(historyItems).toHaveLength(3);
+    expect(within(historyItems[0]).getByText("Đang giao")).toBeInTheDocument();
+    expect(within(historyItems[0]).getByText("Bắt đầu giao hàng")).toBeInTheDocument();
+    expect(within(historyItems[0]).getByText(/30\/07\/2026/)).toBeInTheDocument();
+    expect(within(historyItems[2]).getByText("Mới tạo")).toBeInTheDocument();
   });
 });

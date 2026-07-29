@@ -12,9 +12,21 @@ interface Props {
   max?: string;
   min?: string;
   placeholder?: string;
+  inputClassName?: string;
+  showIcon?: boolean;
 }
 
-export function DatePicker({ value, onChange, disabled, className = "", max, min, placeholder = "dd/mm/yyyy" }: Props) {
+export function DatePicker({
+  value,
+  onChange,
+  disabled,
+  className = "",
+  max,
+  min,
+  placeholder = "dd/mm/yyyy",
+  inputClassName = "",
+  showIcon = true,
+}: Props) {
   // Chuyển chuỗi yyyy-mm-dd thành Date object, nếu không hợp lệ thì trả về null
   const selectedDate = value ? parseISO(value) : null;
   const isValidDate = selectedDate && isValid(selectedDate);
@@ -43,10 +55,10 @@ export function DatePicker({ value, onChange, disabled, className = "", max, min
         disabled={disabled}
         placeholderText={placeholder}
         popperClassName="app-date-picker-popper"
-        className="w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:bg-brand-100/40 disabled:cursor-not-allowed"
+        className={`w-full px-3 py-2 border border-divider rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:bg-brand-100/40 disabled:cursor-not-allowed ${inputClassName}`}
         wrapperClassName="w-full"
       />
-      <Calendar size={16} className="absolute right-3 text-disabled pointer-events-none" />
+      {showIcon && <Calendar size={16} className="absolute right-3 text-disabled pointer-events-none" />}
     </div>
   );
 }

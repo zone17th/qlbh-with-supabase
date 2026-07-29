@@ -16,7 +16,7 @@ import {
   Activity,
   TableProperties,
 } from "lucide-react";
-import { DatePicker } from "../components/DatePicker";
+import { DateRangePicker } from "../components/DateRangePicker";
 import { useState } from "react";
 import {
   AreaChart,
@@ -182,19 +182,13 @@ export function DashboardPage() {
           </div>
           
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="flex-1 sm:w-[130px]">
-              <DatePicker
-                value={fromDate}
-                onChange={(val) => { setFromDate(val); setPreset("custom"); }}
-              />
-            </div>
-            <span className="text-disabled text-xs font-medium">đến</span>
-            <div className="flex-1 sm:w-[130px]">
-              <DatePicker
-                value={toDate}
-                onChange={(val) => { setToDate(val); setPreset("custom"); }}
-              />
-            </div>
+            <DateRangePicker
+              className="flex-1 sm:w-[286px]"
+              fromValue={fromDate}
+              onFromChange={(value) => { setFromDate(value); setPreset("custom"); }}
+              onToChange={(value) => { setToDate(value); setPreset("custom"); }}
+              toValue={toDate}
+            />
             <button
               onClick={() => void dashboardQuery.refetch()}
               className="hidden sm:flex p-2 w-9 h-9 rounded-lg bg-white border border-divider text-muted hover:text-brand-600 hover:border-brand-300 transition-all items-center justify-center shadow-sm"
