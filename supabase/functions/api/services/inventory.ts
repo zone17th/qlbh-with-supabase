@@ -61,6 +61,11 @@ type InventoryUpdateDeps = {
   updateTransaction(id: number, patch: Record<string, unknown>): Promise<any>;
 };
 
+type OrderExportReversalDeps = {
+  listOrderExports(orderId: number): Promise<any[]>;
+  deleteTransaction(id: number): Promise<void>;
+};
+
 export function inventoryTransactionDto(row: any) {
   return {
     id: row.id,
@@ -737,31 +742,33 @@ export async function exportStockForOrder(order: any, item: any) {
   return inventoryTransactionDto(inserted);
 }
 
-export async function reverseOrderExportTransactions(orderId: number) {
-  const exports = await unwrap<any[]>(
-    db
-      .from("inventory_transactions")
-      .select("*")
-      .eq("source", "ORDER")
-      .eq("source_id", orderId),
-  );
-  for (const exportTx of exports) {
-    await unwrap(
-      db.from("inventory_transactions").insert({
-        product_id: exportTx.product_id,
-        product_name: exportTx.product_name,
-        variant_name: exportTx.variant_name,
-        import_price: exportTx.import_price,
-        quantity: exportTx.quantity,
-        transaction_type: "IMPORT",
-        source: "MANUAL",
-        source_id: orderId,
-        transaction_date: todayIsoDate(),
-        note: `Hoàn lại kho do hủy đơn hàng (Order ID: ${orderId})`,
-      }),
+const orderExportReversalDeps: OrderExportReversalDeps = {
+  async listOrderExports(orderId: number) {
+    return await unwrap<any[]>(
+      db
+        .from("inventory_transactions")
+        .select("id")
+        .eq("source", "ORDER")
+        .eq("source_id", orderId),
     );
-    await unwrap(db.from("inventory_transactions").delete().eq("id", exportTx.id));
+  },
+  async deleteTransaction(id: number) {
+    await unwrap(db.from("inventory_transactions").delete().eq("id", id));
+  },
+};
+
+export async function reverseOrderExportTransactionsWithDeps(
+  orderId: number,
+  deps: OrderExportReversalDeps,
+) {
+  const exports = await deps.listOrderExports(orderId);
+  for (const exportTx of exports) {
+    await deps.deleteTransaction(Number(exportTx.id));
   }
+}
+
+export async function reverseOrderExportTransactions(orderId: number) {
+  await reverseOrderExportTransactionsWithDeps(orderId, orderExportReversalDeps);
 }
 
 export async function restoreStockFromCancelledOrder(order: any) {

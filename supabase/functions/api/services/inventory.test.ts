@@ -11,6 +11,8 @@ import { HttpError } from "../http.ts";
 const inventoryModule = await import("./inventory.ts");
 const updateManualImportTransactionWithDeps =
   (inventoryModule as any).updateManualImportTransactionWithDeps;
+const reverseOrderExportTransactionsWithDeps =
+  (inventoryModule as any).reverseOrderExportTransactionsWithDeps;
 
 function makeImportTransaction(overrides: Record<string, unknown> = {}) {
   return {
@@ -205,4 +207,42 @@ Deno.test("updateManualImportTransactionWithDeps cascades import price to linked
   }]);
   assertEquals(result.importPrice, 120);
   assertEquals(result.invoiceFile, "new.pdf");
+});
+
+Deno.test("reverseOrderExportTransactionsWithDeps deletes order exports without creating return imports", async () => {
+  const calls = {
+    insertedRows: [] as Record<string, unknown>[],
+    deletedIds: [] as number[],
+  };
+
+  await reverseOrderExportTransactionsWithDeps(160, {
+    listOrderExports(orderId: number) {
+      assertEquals(orderId, 160);
+      return Promise.resolve([
+        {
+          id: 470,
+          product_id: 41,
+          product_name: "Switch Silent",
+          variant_name: "Outemu Silent Peach V3",
+          import_price: "1894.00",
+          quantity: "30.000000",
+          transaction_type: "EXPORT",
+          source: "ORDER",
+          source_id: 160,
+          transaction_date: "2026-08-11",
+        },
+      ]);
+    },
+    insertTransaction(row: Record<string, unknown>) {
+      calls.insertedRows.push(row);
+      return Promise.resolve();
+    },
+    deleteTransaction(id: number) {
+      calls.deletedIds.push(id);
+      return Promise.resolve();
+    },
+  });
+
+  assertEquals(calls.insertedRows, []);
+  assertEquals(calls.deletedIds, [470]);
 });
