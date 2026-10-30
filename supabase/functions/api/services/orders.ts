@@ -145,6 +145,17 @@ export function statusHistoryNote(orderType: OrderType, targetStatus: OrderStatu
   return `Cập nhật trạng thái sang ${ORDER_STATUS_HISTORY_LABELS[targetStatus]}`;
 }
 
+// In-store orders export stock when they leave CREATED (normally at creation);
+// online orders export when delivered.
+export function shouldExportStockOnTransition(
+  orderType: OrderType,
+  currentStatus: OrderStatus,
+  targetStatus: OrderStatus,
+): boolean {
+  if (orderType === "ONLINE") return targetStatus === "SHIPPED";
+  return currentStatus === "CREATED" && targetStatus === "COMPLETED";
+}
+
 function asOrderType(value: unknown): OrderType | null {
   return value === "ONLINE" || value === "IN_STORE" ? value : null;
 }
@@ -470,7 +481,19 @@ export async function updateOrder(id: number, body: any) {
     );
   }
   await appendHistory(id, existing.status, "Chỉnh sửa thông tin đơn hàng");
-  return orderDto((await loadOrder(id))!);
+
+  let current = (await loadOrder(id))!;
+  if (current.order_type === "IN_STORE") {
+    for (const item of current.items ?? []) {
+      await exportStockForOrder(current, item);
+    }
+    await unwrap(
+      db.from("sales_orders").update({ status: "PAYMENT_PENDING" }).eq("id", id),
+    );
+    await appendHistory(id, "PAYMENT_PENDING", "Chờ thanh toán tại quầy");
+    current = (await loadOrder(id))!;
+  }
+  return orderDto(current);
 }
 
 function validateTransition(orderType: OrderType, current: OrderStatus, target: OrderStatus) {
@@ -539,7 +562,7 @@ export async function updateOrderStatus(id: number, body: any) {
   if (targetStatus === "SHIPPING") {
     Object.assign(patch, await applyShippingInfo(order, body));
   }
-  if (targetStatus === "SHIPPED") {
+  if (shouldExportStockOnTransition(order.order_type, order.status, targetStatus)) {
     for (const item of order.items ?? []) await exportStockForOrder(order, item);
   }
   if (targetStatus === "COMPLETED" && order.order_type === "IN_STORE") {

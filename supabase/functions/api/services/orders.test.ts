@@ -5,6 +5,18 @@ Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
 const ordersModule = await import("./orders.ts");
 const statusHistoryNote = (ordersModule as any).statusHistoryNote;
+const shouldExportStockOnTransition = (ordersModule as any).shouldExportStockOnTransition;
+
+Deno.test("shouldExportStockOnTransition exports in-store orders completed straight from CREATED", () => {
+  assertEquals(shouldExportStockOnTransition("IN_STORE", "CREATED", "COMPLETED"), true);
+  assertEquals(shouldExportStockOnTransition("IN_STORE", "PAYMENT_PENDING", "COMPLETED"), false);
+  assertEquals(shouldExportStockOnTransition("IN_STORE", "CREATED", "CANCELLED"), false);
+});
+
+Deno.test("shouldExportStockOnTransition exports online orders only when shipped", () => {
+  assertEquals(shouldExportStockOnTransition("ONLINE", "SHIPPING", "SHIPPED"), true);
+  assertEquals(shouldExportStockOnTransition("ONLINE", "CREATED", "PACKAGED"), false);
+});
 
 Deno.test("statusHistoryNote describes in-store completion without a second history entry", () => {
   assertEquals(
