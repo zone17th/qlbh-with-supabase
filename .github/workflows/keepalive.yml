@@ -5,6 +5,9 @@ on:
     - cron: "17 2 * * *"
   workflow_dispatch:
 
+permissions:
+  actions: write
+
 jobs:
   ping:
     runs-on: ubuntu-latest
@@ -21,3 +24,11 @@ jobs:
           fi
 
           curl -fsS "https://sjodfzwczxrrvodzpulj.functions.supabase.co/api/api/v1/keepalive"
+
+      # GitHub disables scheduled workflows in public repos after 60 days without
+      # repo activity. Re-enabling the workflow on every run resets that timer.
+      - name: Keep this workflow enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keepalive.yml/enable"
